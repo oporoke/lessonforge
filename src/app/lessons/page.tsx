@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Button } from "@/components/ui/button"
@@ -9,11 +8,10 @@ import {
   Search, 
   Filter, 
   FileText, 
-  Video, 
-  Image as ImageIcon,
   Clock,
   MoreHorizontal,
-  Loader2
+  Loader2,
+  Calendar
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
@@ -43,7 +41,7 @@ export default function LessonsPage() {
           <h1 className="font-headline text-3xl font-bold text-primary">Lesson Plans</h1>
           <p className="text-muted-foreground">Draft and manage your detailed teaching content.</p>
         </div>
-        <Button asChild className="bg-accent hover:bg-accent/90">
+        <Button asChild className="bg-accent hover:bg-accent/90 shadow-lg">
           <Link href="/lessons/new" className="flex items-center gap-2">
             <Plus className="size-4" />
             Create Lesson Plan
@@ -54,60 +52,66 @@ export default function LessonsPage() {
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input placeholder="Search lessons..." className="pl-10" />
+          <Input placeholder="Search lessons..." className="pl-10 h-11 border-none shadow-sm" />
         </div>
-        <Button variant="outline" size="icon"><Filter className="size-4" /></Button>
+        <Button variant="outline" size="icon" className="h-11 w-11"><Filter className="size-4" /></Button>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
+        <div className="flex flex-col items-center justify-center py-24 gap-4">
           <Loader2 className="size-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground italic">Fetching your curriculum...</p>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {lessons?.map((lesson: any) => (
-            <Card key={lesson.id} className="group hover:border-primary/50 transition-all border-none shadow-sm">
+            <Card key={lesson.id} className="group hover:border-primary/50 transition-all border-none shadow-sm flex flex-col">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <Badge variant="secondary" className="font-normal capitalize">{lesson.subjectId || 'Subject'}</Badge>
-                  <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="size-4" /></Button>
+                  <Badge variant="secondary" className="font-medium bg-primary/5 text-primary border-none capitalize">
+                    {lesson.subjectId || 'Mathematics'}
+                  </Badge>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><MoreHorizontal className="size-4" /></Button>
                 </div>
-                <CardTitle className="font-headline text-lg mt-2 group-hover:text-primary transition-colors">
+                <CardTitle className="font-headline text-lg mt-3 group-hover:text-primary transition-colors line-clamp-2">
                   {lesson.title}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Clock className="size-3" />
+              <CardContent className="space-y-4 flex-1">
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="size-3.5" />
                     {lesson.durationMinutes} mins
                   </div>
-                  <div className="flex items-center gap-1">
-                    <FileText className="size-3" />
-                    {lesson.createdAt ? format(new Date(lesson.createdAt), 'MMM d, yyyy') : 'No date'}
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="size-3.5" />
+                    {lesson.createdAt ? format(new Date(lesson.createdAt), 'MMM d, yyyy') : 'Recently'}
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <div className="p-1.5 rounded bg-blue-100 text-blue-600">
-                    <FileText className="size-4" />
-                  </div>
-                </div>
+                {lesson.learningObjectives && (
+                  <p className="text-xs text-muted-foreground line-clamp-2 italic">
+                    {lesson.learningObjectives[0]}
+                  </p>
+                )}
               </CardContent>
-              <CardFooter className="pt-0 border-t mt-4 flex justify-between items-center py-4 bg-primary/[0.02]">
-                <span className={`text-xs font-medium ${lesson.status === 'Published' ? 'text-green-600' : 'text-amber-600'}`}>
-                  {lesson.status}
+              <CardFooter className="pt-0 border-t mt-4 flex justify-between items-center py-4 bg-primary/[0.01]">
+                <span className={`text-[10px] uppercase tracking-wider font-bold ${lesson.status === 'Published' ? 'text-green-600' : 'text-amber-600'}`}>
+                  {lesson.status || 'Draft'}
                 </span>
-                <Button variant="link" size="sm" asChild className="p-0 text-primary">
+                <Button variant="link" size="sm" asChild className="p-0 text-primary font-bold">
                   <Link href={`/lessons/${lesson.id}`}>Edit Plan</Link>
                 </Button>
               </CardFooter>
             </Card>
           ))}
           
-          <Link href="/lessons/new" className="group">
+          <Link href="/lessons/new" className="group h-full">
             <Card className="h-full border-dashed border-2 hover:border-primary/50 transition-all flex flex-col items-center justify-center p-8 bg-transparent text-muted-foreground hover:text-primary min-h-[220px]">
-              <Plus className="size-8 mb-2 group-hover:scale-110 transition-transform" />
-              <p className="font-medium">Create New Plan</p>
+              <div className="size-12 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors mb-3">
+                <Plus className="size-6 group-hover:scale-110 transition-transform" />
+              </div>
+              <p className="font-bold">Create New Plan</p>
+              <p className="text-xs mt-1">Start from a blank canvas or AI</p>
             </Card>
           </Link>
         </div>
