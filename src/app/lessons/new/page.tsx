@@ -9,15 +9,22 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Video, Image as ImageIcon, FileText, Layout, Save, Sparkles, Plus, Trash2 } from "lucide-react"
+import { Video, Image as ImageIcon, FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2 } from "lucide-react"
 import { draftLessonPlan, type DraftLessonPlanOutput } from "@/ai/flows/draft-lesson-plan-flow"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
+import { useUser, useFirestore } from "@/firebase"
+import { doc, collection } from "firebase/firestore"
+import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates"
 
 export default function NewLessonPage() {
+  const { user } = useUser()
+  const db = useFirestore()
   const [topic, setTopic] = useState("")
+  const [subject, setSubject] = useState("Math")
   const [duration, setDuration] = useState(45)
   const [isDrafting, setIsDrafting] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [planData, setPlanData] = useState<DraftLessonPlanOutput>({
     title: "",
     learningObjectives: [],
@@ -42,10 +49,79 @@ export default function NewLessonPage() {
     }
   }
 
+  const handleSavePlan = () => {
+    if (!user || !db) {
+      toast({ title: "Error", description: "You must be signed in to save.", variant: "destructive" })
+      return
+    }
+
+    setIsSaving(true)
+    const lessonPlanId = doc(collection(db, "temp")).id
+    
+    // Following the hierarchy in backend.json: 
+    // /users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}/subtopics/{subtopicId}/lessonPlans/{lessonPlanId}
+    // For the prototype, we use 'default' for parent IDs.
+    const lessonPlanRef = doc(
+      db, 
+      'users', user.uid, 
+      'schemesOfWork', 'default-scheme', 
+      'subjects', subject.toLowerCase(), 
+      'topics', 'default-topic', 
+      'subtopics', 'default-subtopic', 
+      'lessonPlans', lessonPlanId
+    )
+
+    const lessonData = {
+      id: lessonPlanId,
+      title: planData.title || topic || "Untitled Lesson",
+      subtopicId: 'default-subtopic',
+      userId: user.uid,
+      durationMinutes: duration,
+      status: 'Draft',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      // Denormalized fields for rules
+      schemeOfWorkId: 'default-scheme',
+      subjectId: subject.toLowerCase(),
+      topicId: 'default-topic',
+      learningObjectives: planData.learningObjectives,
+      assessmentIdeas: planData.assessmentIdeas
+    }
+
+    setDocumentNonBlocking(lessonPlanRef, lessonData, { merge: true })
+
+    // Save activities as ContentBlocks
+    planData.activities.forEach((act, idx) => {
+      const blockId = doc(collection(db, "temp")).id
+      const blockRef = doc(lessonPlanRef, 'contentBlocks', blockId)
+      const blockData = {
+        id: blockId,
+        lessonPlanId: lessonPlanId,
+        type: 'text',
+        content: act.description,
+        orderIndex: idx,
+        description: act.name,
+        durationMinutes: act.durationMinutes,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        // Denormalized fields for rules
+        userId: user.uid,
+        schemeOfWorkId: 'default-scheme',
+        subjectId: subject.toLowerCase(),
+        topicId: 'default-topic',
+        subtopicId: 'default-subtopic'
+      }
+      setDocumentNonBlocking(blockRef, blockData, { merge: true })
+    })
+
+    toast({ title: "Saved", description: "Lesson plan saved successfully." })
+    router.push('/lessons')
+  }
+
   const handleObjectiveChange = (val: string) => {
     setPlanData(prev => ({
       ...prev,
-      learningObjectives: val.split('\n')
+      learningObjectives: val.split('\n').filter(l => l.trim() !== '')
     }))
   }
 
@@ -77,8 +153,12 @@ export default function NewLessonPage() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button className="bg-primary flex items-center gap-2" onClick={() => toast({ title: "Saved", description: "Lesson plan saved to your drafts." })}>
-            <Save className="size-4" />
+          <Button 
+            className="bg-primary flex items-center gap-2" 
+            onClick={handleSavePlan}
+            disabled={isSaving || (!topic && !planData.title)}
+          >
+            {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
             Save Plan
           </Button>
         </div>
@@ -93,7 +173,7 @@ export default function NewLessonPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="subject">Subject</Label>
-                <Select defaultValue="Math">
+                <Select value={subject} onValueChange={setSubject}>
                   <SelectTrigger id="subject">
                     <SelectValue placeholder="Select Subject" />
                   </SelectTrigger>
@@ -128,7 +208,7 @@ export default function NewLessonPage() {
                 onClick={handleAIDraft}
                 disabled={isDrafting || !topic}
               >
-                {isDrafting ? <Plus className="size-4 animate-spin mr-2" /> : <Sparkles className="size-4 mr-2" />}
+                {isDrafting ? <Loader2 className="size-4 animate-spin mr-2" /> : <Sparkles className="size-4 mr-2" />}
                 Draft with AI
               </Button>
             </CardContent>
@@ -224,7 +304,7 @@ export default function NewLessonPage() {
                   <div className="flex gap-4 text-sm text-muted-foreground mb-8">
                     <span>Duration: {duration} mins</span>
                     <span>•</span>
-                    <span>Subject: Mathematics</span>
+                    <span>Subject: {subject}</span>
                   </div>
                   
                   <h3 className="font-headline text-xl text-primary mt-6">Objectives</h3>
