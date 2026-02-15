@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-education",
+      "description": "A modern classroom setting with technology",
+      "imageUrl": "https://images.unsplash.com/photo-1502185372788-6ff455aa92ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjbGFzc3Jvb20lMjB0ZWNobm9sb2d5fGVufDB8fHx8MTc3MTE4MTY5OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "classroom technology"
+    },
+    {
+      "id": "subject-math",
+      "description": "Mathematics background",
+      "imageUrl": "https://images.unsplash.com/photo-1581089778245-3ce67677f718?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxtYXRoZW1hdGljcyUyMGVxdWF0aW9uc3xlbnwwfHx8fDE3NzExODE3MDB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mathematics equations"
+    },
+    {
+      "id": "subject-science",
+      "description": "Science laboratory background",
+      "imageUrl": "https://images.unsplash.com/photo-1608037222022-62649819f8aa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxzY2llbmNlJTIwbGFib3JhdG9yeXxlbnwwfHx8fDE3NzExNTg2NjN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "science laboratory"
+    },
+    {
+      "id": "subject-history",
+      "description": "Historical archives background",
+      "imageUrl": "https://images.unsplash.com/photo-1632038585992-fecf8a0cf59d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxoaXN0b3JpY2FsJTIwYm9va3xlbnwwfHx8fDE3NzExODE3MDB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "historical book"
+    }
+  ]
 }
