@@ -1,0 +1,170 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * LessonForge Security Rules
+     * 
+     * Core Philosophy:
+     * This ruleset enforces a strict user-ownership model where all educational content is 
+     * private by default. The security model is built on a hierarchical, path-based organization 
+     * where the top-level 'users' collection acts as the root of authorization.
+     * 
+     * Data Structure:
+     * All application data is nested under `/users/{userId}`. This creates a clear boundary 
+     * for each teacher's content, including Schemes of Work, Subjects, Topics, and Lesson Plans.
+     * 
+     * Key Security Decisions:
+     * 1. Authorization Independence: We rely on the userId present in the document path and 
+     *    denormalized within the documents to perform fast, local authorization checks 
+     *    without needing cross-document lookups (get() calls).
+     * 2. Strict Ownership: Only the authenticated user whose UID matches the {userId} in the 
+     *    path can read or write data within that specific tree.
+     * 3. Identity Verification: All requests must be authenticated. Anonymous and password 
+     *    providers are supported as per application requirements.
+     * 4. Relational Integrity: On creation, the rules enforce that internal 'userId' fields 
+     *    match the authenticated user's ID, and these fields are made immutable on update.
+     * 
+     * Prototyping Mode:
+     * These rules are optimized for rapid iteration. We strictly enforce "Who" can access data, 
+     * but we are flexible on "What" the data looks like, avoiding rigid schema validation 
+     * for non-authorization fields.
+     */
+
+    // --- HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the request is from an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is the owner of an existing document.
+     * Used for update and delete operations to ensure the document exists and is owned.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the root User profile.
+     * @path /users/{userId}
+     * @allow Authenticated user (create) where request.auth.uid == userId.
+     * @deny Any user (update) attempting to change their own user ID field.
+     * @principle Ownership and Self-Creation.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for Schemes of Work owned by a user.
+       * @path /users/{userId}/schemesOfWork/{schemeOfWorkId}
+       * @allow Owner (create) providing their own userId in the document body.
+       * @deny Non-owner (get) attempting to read another teacher's curriculum.
+       * @principle Path-based authorization with internal field consistency.
+       */
+      match /schemesOfWork/{schemeOfWorkId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Rules for Subjects within a Scheme of Work.
+         * @path /users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}
+         * @allow Owner (list) all subjects in a specific scheme.
+         * @deny Owner (update) if they try to change the ownership field.
+         * @principle Hierarchical ownership.
+         */
+        match /subjects/{subjectId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.userId == userId;
+          allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+          allow delete: if isExistingOwner(userId);
+
+          /**
+           * @description Rules for Topics within a Subject.
+           * @path /users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}
+           * @allow Owner (create) a new topic like 'Photosynthesis'.
+           * @deny Any write (delete) where the document does not exist.
+           * @principle Resource existence check for destructive operations.
+           */
+          match /topics/{topicId} {
+            allow get, list: if isOwner(userId);
+            allow create: if isOwner(userId) && request.resource.data.userId == userId;
+            allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+            allow delete: if isExistingOwner(userId);
+
+            /**
+             * @description Rules for Subtopics within a Topic.
+             * @path /users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}/subtopics/{subtopicId}
+             * @allow Owner (update) the completion status of a subtopic.
+             * @deny Non-owner (list) subtopics.
+             * @principle Scoped access.
+             */
+            match /subtopics/{subtopicId} {
+              allow get, list: if isOwner(userId);
+              allow create: if isOwner(userId) && request.resource.data.userId == userId;
+              allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+              allow delete: if isExistingOwner(userId);
+
+              /**
+               * @description Rules for Lesson Plans.
+               * @path /users/{userId}/.../subtopics/{subtopicId}/lessonPlans/{lessonPlanId}
+               * @allow Owner (create) a lesson plan associated with their account.
+               * @deny User (create) if the internal userId field doesn't match the path's userId.
+               * @principle Relational integrity and owner-only writes.
+               */
+              match /lessonPlans/{lessonPlanId} {
+                allow get, list: if isOwner(userId);
+                allow create: if isOwner(userId) && request.resource.data.userId == userId;
+                allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+                allow delete: if isExistingOwner(userId);
+
+                /**
+                 * @description Rules for Content Blocks within a Lesson Plan.
+                 * @path /users/{userId}/.../lessonPlans/{lessonPlanId}/contentBlocks/{contentBlockId}
+                 * @allow Owner (create) text or media blocks for their plan.
+                 * @principle Nested resource ownership.
+                 */
+                match /contentBlocks/{contentBlockId} {
+                  allow get, list: if isOwner(userId);
+                  allow create: if isOwner(userId) && request.resource.data.lessonPlanId == lessonPlanId;
+                  allow update: if isExistingOwner(userId) && request.resource.data.lessonPlanId == resource.data.lessonPlanId;
+                  allow delete: if isExistingOwner(userId);
+                }
+
+                /**
+                 * @description Rules for AI-Generated Content.
+                 * @path /users/{userId}/.../lessonPlans/{lessonPlanId}/generatedContent/{generatedContentId}
+                 * @allow Owner (create) AI-generated quizzes or exercises.
+                 * @principle Nested resource ownership.
+                 */
+                match /generatedContent/{generatedContentId} {
+                  allow get, list: if isOwner(userId);
+                  allow create: if isOwner(userId) && request.resource.data.lessonPlanId == lessonPlanId;
+                  allow update: if isExistingOwner(userId) && request.resource.data.lessonPlanId == resource.data.lessonPlanId;
+                  allow delete: if isExistingOwner(userId);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

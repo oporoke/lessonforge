@@ -1,0 +1,640 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a teacher using the LessonForge application. This entity stores user-specific metadata and links to their created content.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SchemeOfWork": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SchemeOfWork",
+      "type": "object",
+      "description": "Represents a high-level organizational structure for educational content, defining the scope of teaching for a teacher.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SchemeOfWork entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the scheme of work (e.g., 'Year 7 Science Curriculum')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the scheme of work's objectives and content."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who owns this scheme of work. (Relationship: User 1:N SchemeOfWork)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the scheme of work was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the scheme of work was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "userId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Subject": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subject",
+      "type": "object",
+      "description": "Represents a specific subject within a Scheme of Work (e.g., 'Biology', 'Algebra').",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Subject entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the subject."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the subject."
+        },
+        "schemeOfWorkId": {
+          "type": "string",
+          "description": "Reference to the SchemeOfWork this subject belongs to. (Relationship: SchemeOfWork 1:N Subject)"
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "URL to an icon representing the subject for UI display.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the subject was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the subject was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "schemeOfWorkId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Topic": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Topic",
+      "type": "object",
+      "description": "Represents a major topic within a Subject.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Topic entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the topic."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the topic."
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Reference to the Subject this topic belongs to. (Relationship: Subject 1:N Topic)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the topic was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the topic was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "subjectId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Subtopic": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subtopic",
+      "type": "object",
+      "description": "Represents a specific, granular subtopic within a Topic, often the target for individual lesson plans.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Subtopic entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the subtopic."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the subtopic."
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Reference to the Topic this subtopic belongs to. (Relationship: Topic 1:N Subtopic)"
+        },
+        "expectedDurationMinutes": {
+          "type": "number",
+          "description": "The estimated time in minutes required to teach or cover this subtopic."
+        },
+        "syllabusCompletionStatus": {
+          "type": "string",
+          "description": "The current progress status of this subtopic within the syllabus (e.g., 'Not Started', 'In Progress', 'Completed')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the subtopic was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the subtopic was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "topicId",
+        "syllabusCompletionStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LessonPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LessonPlan",
+      "type": "object",
+      "description": "Represents a detailed plan for a single lesson, including objectives, activities, and content, linked to a specific subtopic.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the LessonPlan entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the lesson plan."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description or overview of the lesson plan."
+        },
+        "subtopicId": {
+          "type": "string",
+          "description": "Reference to the Subtopic this lesson plan covers. (Relationship: Subtopic 1:N LessonPlan)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created this lesson plan. (Relationship: User 1:N LessonPlan)"
+        },
+        "planDate": {
+          "type": "string",
+          "description": "The date on which this lesson plan is scheduled to be taught.",
+          "format": "date"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "The planned duration of the lesson in minutes."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the lesson plan (e.g., 'Draft', 'Published', 'Archived')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the lesson plan was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the lesson plan was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtopicId",
+        "userId",
+        "durationMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentBlock": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ContentBlock",
+      "type": "object",
+      "description": "Represents an individual piece of mixed media content (text, image, video) within a Lesson Plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ContentBlock entity."
+        },
+        "lessonPlanId": {
+          "type": "string",
+          "description": "Reference to the LessonPlan this content block belongs to. (Relationship: LessonPlan 1:N ContentBlock)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of content (e.g., 'text', 'image', 'video', 'embed')."
+        },
+        "content": {
+          "type": "string",
+          "description": "The actual content, such as text, a URL for an image/video, or embed code."
+        },
+        "orderIndex": {
+          "type": "number",
+          "description": "The display order of this content block within its parent lesson plan."
+        },
+        "description": {
+          "type": "string",
+          "description": "An optional descriptive text for the content block (e.g., alt text for an image)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the content block was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the content block was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "lessonPlanId",
+        "type",
+        "content",
+        "orderIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneratedContent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GeneratedContent",
+      "type": "object",
+      "description": "Represents AI-generated content like exercises or quizzes, associated with a lesson plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GeneratedContent entity."
+        },
+        "lessonPlanId": {
+          "type": "string",
+          "description": "Reference to the LessonPlan this generated content is associated with. (Relationship: LessonPlan 1:N GeneratedContent)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of generated content (e.g., 'Quiz', 'Exercise', 'Worksheet')."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the generated content."
+        },
+        "generatedText": {
+          "type": "string",
+          "description": "The actual AI-generated text content (e.g., quiz questions and answers, exercise instructions)."
+        },
+        "promptUsed": {
+          "type": "string",
+          "description": "The original prompt text used to instruct the AI for content generation."
+        },
+        "generationMetadata": {
+          "type": "string",
+          "description": "Additional metadata about the AI generation process, such as model used, parameters, etc. (Can be a JSON string)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the content was generated.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the generated content was last updated or regenerated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "lessonPlanId",
+        "type",
+        "title",
+        "generatedText",
+        "promptUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Top-level collection for user profiles. Each document is owned by the user identified by `userId`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (from Firebase Authentication `request.auth.uid`)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}",
+        "definition": {
+          "entityName": "SchemeOfWork",
+          "schema": {
+            "$ref": "#/backend/entities/SchemeOfWork"
+          },
+          "description": "Collection for a user's Schemes of Work. Each document is owned by the `userId` in the path. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this scheme of work."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier for a specific scheme of work."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}",
+        "definition": {
+          "entityName": "Subject",
+          "schema": {
+            "$ref": "#/backend/entities/Subject"
+          },
+          "description": "Subcollection for Subjects within a specific Scheme of Work. Each document includes denormalized 'userId' and 'schemeOfWorkId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this subject."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier of the parent scheme of work."
+            },
+            {
+              "name": "subjectId",
+              "description": "The unique identifier for a specific subject."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}",
+        "definition": {
+          "entityName": "Topic",
+          "schema": {
+            "$ref": "#/backend/entities/Topic"
+          },
+          "description": "Subcollection for Topics within a specific Subject. Each document includes denormalized 'userId', 'schemeOfWorkId', and 'subjectId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this topic."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier of the parent scheme of work."
+            },
+            {
+              "name": "subjectId",
+              "description": "The unique identifier of the parent subject."
+            },
+            {
+              "name": "topicId",
+              "description": "The unique identifier for a specific topic."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}/subtopics/{subtopicId}",
+        "definition": {
+          "entityName": "Subtopic",
+          "schema": {
+            "$ref": "#/backend/entities/Subtopic"
+          },
+          "description": "Subcollection for Subtopics within a specific Topic. Each document includes denormalized 'userId', 'schemeOfWorkId', 'subjectId', and 'topicId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this subtopic."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier of the parent scheme of work."
+            },
+            {
+              "name": "subjectId",
+              "description": "The unique identifier of the parent subject."
+            },
+            {
+              "name": "topicId",
+              "description": "The unique identifier of the parent topic."
+            },
+            {
+              "name": "subtopicId",
+              "description": "The unique identifier for a specific subtopic."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}/subtopics/{subtopicId}/lessonPlans/{lessonPlanId}",
+        "definition": {
+          "entityName": "LessonPlan",
+          "schema": {
+            "$ref": "#/backend/entities/LessonPlan"
+          },
+          "description": "Subcollection for Lesson Plans associated with a specific Subtopic. Each document includes denormalized 'userId', 'schemeOfWorkId', 'subjectId', and 'topicId' for authorization independence. The 'userId' is also explicitly present in the LessonPlan schema.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this lesson plan."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier of the parent scheme of work."
+            },
+            {
+              "name": "subjectId",
+              "description": "The unique identifier of the parent subject."
+            },
+            {
+              "name": "topicId",
+              "description": "The unique identifier of the parent topic."
+            },
+            {
+              "name": "subtopicId",
+              "description": "The unique identifier of the parent subtopic."
+            },
+            {
+              "name": "lessonPlanId",
+              "description": "The unique identifier for a specific lesson plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}/subtopics/{subtopicId}/lessonPlans/{lessonPlanId}/contentBlocks/{contentBlockId}",
+        "definition": {
+          "entityName": "ContentBlock",
+          "schema": {
+            "$ref": "#/backend/entities/ContentBlock"
+          },
+          "description": "Subcollection for Content Blocks within a specific Lesson Plan. Each document includes denormalized 'userId', 'schemeOfWorkId', 'subjectId', 'topicId', and 'subtopicId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this content block's parent lesson plan."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier of the parent scheme of work."
+            },
+            {
+              "name": "subjectId",
+              "description": "The unique identifier of the parent subject."
+            },
+            {
+              "name": "topicId",
+              "description": "The unique identifier of the parent topic."
+            },
+            {
+              "name": "subtopicId",
+              "description": "The unique identifier of the parent subtopic."
+            },
+            {
+              "name": "lessonPlanId",
+              "description": "The unique identifier of the parent lesson plan."
+            },
+            {
+              "name": "contentBlockId",
+              "description": "The unique identifier for a specific content block."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/schemesOfWork/{schemeOfWorkId}/subjects/{subjectId}/topics/{topicId}/subtopics/{subtopicId}/lessonPlans/{lessonPlanId}/generatedContent/{generatedContentId}",
+        "definition": {
+          "entityName": "GeneratedContent",
+          "schema": {
+            "$ref": "#/backend/entities/GeneratedContent"
+          },
+          "description": "Subcollection for AI-Generated Content within a specific Lesson Plan. Each document includes denormalized 'userId', 'schemeOfWorkId', 'subjectId', 'topicId', and 'subtopicId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this generated content's parent lesson plan."
+            },
+            {
+              "name": "schemeOfWorkId",
+              "description": "The unique identifier of the parent scheme of work."
+            },
+            {
+              "name": "subjectId",
+              "description": "The unique identifier of the parent subject."
+            },
+            {
+              "name": "topicId",
+              "description": "The unique identifier of the parent topic."
+            },
+            {
+              "name": "subtopicId",
+              "description": "The unique identifier of the parent subtopic."
+            },
+            {
+              "name": "lessonPlanId",
+              "description": "The unique identifier of the parent lesson plan."
+            },
+            {
+              "name": "generatedContentId",
+              "description": "The unique identifier for a specific piece of generated content."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure for LessonForge is designed around strict user ownership and a deeply hierarchical, path-based organization. This approach prioritizes **Authorization Independence** and **QAPs (Rules are not Filters)** by embedding authorization context directly within each document and its path. \n\n1.  **User-Centric Hierarchy:** All data belonging to a teacher (SchemeOfWork, Subject, Topic, Subtopic, LessonPlan, ContentBlock, GeneratedContent) is nested directly under their `/users/{userId}` document. This immediately scopes all operations to the authenticated user, making fundamental security rules extremely simple: `allow read, write: if request.auth.uid == userId;`.\n\n2.  **Authorization Independence via Denormalization:** For every subcollection document, critical ancestor IDs, especially `userId`, are denormalized and stored directly within the document itself. For instance, a `Subject` document, though nested under a `SchemeOfWork`, will also explicitly contain the `userId` of its owner. A `LessonPlan` document, nested several layers deep, will similarly contain the `userId` (as it's already in the schema), and will additionally denormalize `schemeOfWorkId`, `subjectId`, and `topicId`. This strategy completely eliminates the need for expensive and complex `get()` calls in security rules to check parent ownership or attributes. Each document carries its own authorization proof, allowing for atomic and performant rule evaluations.\n\n3.  **Secure QAPs (Queries):** The hierarchical path combined with denormalized `userId` ensures that all `list` operations (queries) are inherently secure and efficient. When a user queries for their `schemesOfWork` (e.g., `/users/{userId}/schemesOfWork`), the Firestore rules can validate `userId` against `request.auth.uid` from the path and also cross-reference with `resource.data.userId` in the document. This structure prevents unauthorized users from querying other users' data by simply changing path parameters. It means queries automatically operate within a secure boundary, making rules effective filters without explicit `where` clauses for ownership in the database query itself.\n\n4.  **Structural Segregation & Predictability:** All documents within any given collection share the same security posture – they are private to the owning user. There's no mixing of public and private data. Wildcards (`{userId}`, `{schemeOfWorkId}`) are semantic and descriptive, making paths intuitive and rules easier to understand. States like `LessonPlan.status` and `Subtopic.syllabusCompletionStatus` are explicit fields, adhering to predictable schema principles.\n\nIn summary, this design ensures that lesson plans and all related educational content are securely stored, easily accessible by their owner, and protected by simple, robust, and highly performant Firestore security rules, directly addressing the core design principles and user request of 'I can't save lesson plan' by simplifying authorization logic."
+  }
+}
