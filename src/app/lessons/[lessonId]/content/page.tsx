@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { 
   BrainCircuit, 
   Loader2, 
@@ -34,7 +35,6 @@ export default function DeliveryWorkspacePage() {
   const { toast } = useToast()
 
   const [isGenerating, setIsGenerating] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
   const [localContent, setLocalContent] = useState<Record<string, string>>({})
 
   const lessonRef = useMemoFirebase(() => {
