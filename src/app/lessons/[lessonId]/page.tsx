@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -10,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, ArrowLeft, Type, Video, Image as ImageIcon, GripVertical } from "lucide-react"
+import { FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, ArrowLeft, Type, Video, Image as ImageIcon, GripVertical, CheckCircle2 } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
 import { useToast } from "@/hooks/use-toast"
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
@@ -29,6 +28,11 @@ interface EnhancedContentBlock {
   durationMinutes: number;
   description: string;
   content: string;
+}
+
+interface AssessmentQuestion {
+  question: string;
+  answer: string;
 }
 
 function SortableActivity({ 
@@ -140,7 +144,8 @@ export default function EditLessonPage() {
     title: "",
     learningObjectives: [] as string[],
     activities: [] as EnhancedContentBlock[],
-    assessmentIdeas: [] as string[]
+    assessmentIdeas: [] as string[],
+    assessmentQuestions: [] as AssessmentQuestion[]
   })
 
   const sensors = useSensors(
@@ -178,7 +183,8 @@ export default function EditLessonPage() {
         ...prev,
         title: lesson.title || "",
         learningObjectives: lesson.learningObjectives || [],
-        assessmentIdeas: lesson.assessmentIdeas || []
+        assessmentIdeas: lesson.assessmentIdeas || [],
+        assessmentQuestions: lesson.assessmentQuestions || []
       }))
       setDuration(lesson.durationMinutes || 45)
     }
@@ -220,9 +226,10 @@ export default function EditLessonPage() {
           description: 'AI Generated Step',
           content: a.description
         })),
-        assessmentIdeas: data.assessmentIdeas
+        assessmentIdeas: data.assessmentIdeas,
+        assessmentQuestions: data.assessmentQuestions || []
       }))
-      toast({ title: "Draft Created", description: "AI has re-structured your lesson plan." })
+      toast({ title: "Draft Created", description: "AI has re-structured your lesson plan and assessment questions." })
     } catch (err) {
       toast({ title: "Draft Failed", description: "AI could not generate the plan.", variant: "destructive" })
     } finally {
@@ -240,7 +247,8 @@ export default function EditLessonPage() {
       durationMinutes: duration,
       updatedAt: new Date().toISOString(),
       learningObjectives: planData.learningObjectives,
-      assessmentIdeas: planData.assessmentIdeas
+      assessmentIdeas: planData.assessmentIdeas,
+      assessmentQuestions: planData.assessmentQuestions
     }
 
     updateDocumentNonBlocking(lessonRef, updatedLessonData)
@@ -490,7 +498,7 @@ export default function EditLessonPage() {
                     </ul>
                   </section>
 
-                  <section>
+                  <section className="mb-8">
                     <h3 className="font-headline text-xl text-primary mb-4">Lesson Flow</h3>
                     <div className="space-y-8">
                       {planData.activities.map((act, i) => (
@@ -528,6 +536,23 @@ export default function EditLessonPage() {
                       ))}
                     </div>
                   </section>
+
+                  {planData.assessmentQuestions.length > 0 && (
+                    <section className="mt-12 pt-8 border-t border-dashed">
+                      <div className="flex items-center gap-2 mb-6">
+                        <CheckCircle2 className="size-6 text-primary" />
+                        <h3 className="font-headline text-2xl text-primary">Quick Assessment</h3>
+                      </div>
+                      <div className="space-y-6">
+                        {planData.assessmentQuestions.map((q, i) => (
+                          <div key={i} className="p-4 rounded-lg bg-accent/5 border border-accent/10 space-y-2">
+                            <p className="font-bold text-slate-800">Q{i+1}: {q.question}</p>
+                            <p className="text-sm text-muted-foreground italic"><span className="font-bold text-accent not-italic">Answer:</span> {q.answer}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

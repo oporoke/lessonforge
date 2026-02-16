@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for drafting lesson plans based on topic and duration.
+ * @fileOverview A Genkit flow for drafting lesson plans based on topic and duration, including assessment questions.
  *
  * - draftLessonPlan - A function that handles the lesson plan drafting process.
  * - DraftLessonPlanInput - The input type for the draftLessonPlan function.
@@ -9,6 +9,11 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+
+const AssessmentQuestionSchema = z.object({
+  question: z.string().describe('The assessment question.'),
+  answer: z.string().describe('The correct answer or expected response.'),
+});
 
 const DraftLessonPlanInputSchema = z.object({
   topic: z.string().describe('The subject or topic for which to draft the lesson plan.'),
@@ -27,6 +32,7 @@ const DraftLessonPlanOutputSchema = z.object({
     })
   ).describe('A sequence of engaging activities for the lesson, including name, description, and estimated duration.'),
   assessmentIdeas: z.array(z.string()).describe('Suggestions for how to assess student understanding and progress.'),
+  assessmentQuestions: z.array(AssessmentQuestionSchema).describe('A set of 3-5 specific assessment questions with answers based on the objectives.'),
 });
 export type DraftLessonPlanOutput = z.infer<typeof DraftLessonPlanOutputSchema>;
 
@@ -41,6 +47,8 @@ const draftLessonPlanPrompt = ai.definePrompt({
   prompt: `You are an expert educator and lesson planner. Your task is to generate a draft lesson plan based on the provided topic and duration.
 
 Structure the lesson plan with a clear title, specific learning objectives, a sequence of engaging activities with estimated durations, and practical assessment ideas.
+
+Additionally, generate 3-5 specific assessment questions with answers that directly test the learning objectives to ensure students have understood the core concepts.
 
 Topic: {{{topic}}}
 Duration: {{{durationMinutes}}} minutes`,
