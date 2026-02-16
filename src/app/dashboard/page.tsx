@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const stats = [
     {
       title: "Lesson Plans",
-      value: lessons?.length.toString() || "0",
+      value: (lessons?.length ?? 0).toString(),
       icon: FileText,
       description: "Total blueprints forged",
       color: "hsl(var(--primary))",
@@ -65,7 +65,7 @@ export default function DashboardPage() {
     },
     {
       title: "Active Schemes",
-      value: schemes?.length.toString() || "0",
+      value: (schemes?.length ?? 0).toString(),
       icon: BookOpen,
       description: "Subject frameworks",
       color: "hsl(var(--primary))",

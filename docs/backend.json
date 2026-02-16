@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -106,6 +107,10 @@
           "type": "string",
           "description": "Reference to the SchemeOfWork this subject belongs to. (Relationship: SchemeOfWork 1:N Subject)"
         },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized user ID for authorization."
+        },
         "iconUrl": {
           "type": "string",
           "description": "URL to an icon representing the subject for UI display.",
@@ -126,6 +131,7 @@
         "id",
         "name",
         "schemeOfWorkId",
+        "userId",
         "createdAt",
         "updatedAt"
       ]
@@ -152,6 +158,14 @@
           "type": "string",
           "description": "Reference to the Subject this topic belongs to. (Relationship: Subject 1:N Topic)"
         },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized user ID for authorization."
+        },
+        "schemeOfWorkId": {
+          "type": "string",
+          "description": "Denormalized scheme ID for authorization."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the topic was created.",
@@ -167,6 +181,8 @@
         "id",
         "name",
         "subjectId",
+        "userId",
+        "schemeOfWorkId",
         "createdAt",
         "updatedAt"
       ]
@@ -193,6 +209,18 @@
           "type": "string",
           "description": "Reference to the Topic this subtopic belongs to. (Relationship: Topic 1:N Subtopic)"
         },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized user ID for authorization."
+        },
+        "schemeOfWorkId": {
+          "type": "string",
+          "description": "Denormalized scheme ID for authorization."
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Denormalized subject ID for authorization."
+        },
         "expectedDurationMinutes": {
           "type": "number",
           "description": "The estimated time in minutes required to teach or cover this subtopic."
@@ -216,6 +244,9 @@
         "id",
         "name",
         "topicId",
+        "userId",
+        "schemeOfWorkId",
+        "subjectId",
         "syllabusCompletionStatus",
         "createdAt",
         "updatedAt"
@@ -246,6 +277,18 @@
         "userId": {
           "type": "string",
           "description": "Reference to the User who created this lesson plan. (Relationship: User 1:N LessonPlan)"
+        },
+        "schemeOfWorkId": {
+          "type": "string",
+          "description": "Denormalized scheme ID."
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Denormalized subject ID."
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Denormalized topic ID."
         },
         "planDate": {
           "type": "string",
@@ -296,6 +339,10 @@
           "type": "string",
           "description": "Reference to the LessonPlan this content block belongs to. (Relationship: LessonPlan 1:N ContentBlock)"
         },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized user ID."
+        },
         "type": {
           "type": "string",
           "description": "The type of content (e.g., 'text', 'image', 'video', 'embed')."
@@ -326,6 +373,7 @@
       "required": [
         "id",
         "lessonPlanId",
+        "userId",
         "type",
         "content",
         "orderIndex",
@@ -346,6 +394,10 @@
         "lessonPlanId": {
           "type": "string",
           "description": "Reference to the LessonPlan this generated content is associated with. (Relationship: LessonPlan 1:N GeneratedContent)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized user ID."
         },
         "type": {
           "type": "string",
@@ -381,6 +433,7 @@
       "required": [
         "id",
         "lessonPlanId",
+        "userId",
         "type",
         "title",
         "generatedText",
@@ -634,7 +687,6 @@
           ]
         }
       }
-    ],
-    "reasoning": "The Firestore data structure for LessonForge is designed around strict user ownership and a deeply hierarchical, path-based organization. This approach prioritizes **Authorization Independence** and **QAPs (Rules are not Filters)** by embedding authorization context directly within each document and its path. \n\n1.  **User-Centric Hierarchy:** All data belonging to a teacher (SchemeOfWork, Subject, Topic, Subtopic, LessonPlan, ContentBlock, GeneratedContent) is nested directly under their `/users/{userId}` document. This immediately scopes all operations to the authenticated user, making fundamental security rules extremely simple: `allow read, write: if request.auth.uid == userId;`.\n\n2.  **Authorization Independence via Denormalization:** For every subcollection document, critical ancestor IDs, especially `userId`, are denormalized and stored directly within the document itself. For instance, a `Subject` document, though nested under a `SchemeOfWork`, will also explicitly contain the `userId` of its owner. A `LessonPlan` document, nested several layers deep, will similarly contain the `userId` (as it's already in the schema), and will additionally denormalize `schemeOfWorkId`, `subjectId`, and `topicId`. This strategy completely eliminates the need for expensive and complex `get()` calls in security rules to check parent ownership or attributes. Each document carries its own authorization proof, allowing for atomic and performant rule evaluations.\n\n3.  **Secure QAPs (Queries):** The hierarchical path combined with denormalized `userId` ensures that all `list` operations (queries) are inherently secure and efficient. When a user queries for their `schemesOfWork` (e.g., `/users/{userId}/schemesOfWork`), the Firestore rules can validate `userId` against `request.auth.uid` from the path and also cross-reference with `resource.data.userId` in the document. This structure prevents unauthorized users from querying other users' data by simply changing path parameters. It means queries automatically operate within a secure boundary, making rules effective filters without explicit `where` clauses for ownership in the database query itself.\n\n4.  **Structural Segregation & Predictability:** All documents within any given collection share the same security posture – they are private to the owning user. There's no mixing of public and private data. Wildcards (`{userId}`, `{schemeOfWorkId}`) are semantic and descriptive, making paths intuitive and rules easier to understand. States like `LessonPlan.status` and `Subtopic.syllabusCompletionStatus` are explicit fields, adhering to predictable schema principles.\n\nIn summary, this design ensures that lesson plans and all related educational content are securely stored, easily accessible by their owner, and protected by simple, robust, and highly performant Firestore security rules, directly addressing the core design principles and user request of 'I can't save lesson plan' by simplifying authorization logic."
+    ]
   }
 }

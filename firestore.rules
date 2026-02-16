@@ -19,12 +19,12 @@ service cloud.firestore {
     // Universal rules for listing data across deep hierarchies
     // Note: resource evaluation in list rules is applied to each document in the result set
 
-    match /{path=**}/lessonPlans/{lessonId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+    match /{path=**}/lessonPlans/{lessonPlanId} {
+      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
     }
 
     match /{path=**}/subtopics/{subtopicId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
     }
 
     // --- STANDARD PATH RULES ---
