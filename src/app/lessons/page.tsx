@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Button } from "@/components/ui/button"
@@ -11,7 +12,8 @@ import {
   Clock,
   MoreHorizontal,
   Loader2,
-  Calendar
+  Calendar,
+  BookOpen
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
@@ -38,13 +40,13 @@ export default function LessonsPage() {
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-headline text-3xl font-bold text-primary">Lesson Plans</h1>
-          <p className="text-muted-foreground">Draft and manage your detailed teaching content.</p>
+          <h1 className="font-headline text-3xl font-bold text-primary">Lesson Workspace</h1>
+          <p className="text-muted-foreground">Manage your teaching content and access the AI Teacher Agent.</p>
         </div>
         <Button asChild className="bg-accent hover:bg-accent/90 shadow-lg">
           <Link href="/lessons/new" className="flex items-center gap-2">
             <Plus className="size-4" />
-            Create Lesson Plan
+            New Lesson Plan
           </Link>
         </Button>
       </div>
@@ -52,7 +54,7 @@ export default function LessonsPage() {
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input placeholder="Search lessons..." className="pl-10 h-11 border-none shadow-sm" />
+          <Input placeholder="Search your lessons..." className="pl-10 h-11 border-none shadow-sm" />
         </div>
         <Button variant="outline" size="icon" className="h-11 w-11"><Filter className="size-4" /></Button>
       </div>
@@ -98,8 +100,11 @@ export default function LessonsPage() {
                 <span className={`text-[10px] uppercase tracking-wider font-bold ${lesson.status === 'Published' ? 'text-green-600' : 'text-amber-600'}`}>
                   {lesson.status || 'Draft'}
                 </span>
-                <Button variant="link" size="sm" asChild className="p-0 text-primary font-bold">
-                  <Link href={`/lessons/${lesson.id}`}>Edit Plan</Link>
+                <Button variant="default" size="sm" asChild className="bg-primary hover:bg-primary/90">
+                  <Link href={`/lessons/${lesson.id}`} className="flex items-center gap-1.5">
+                    <BookOpen className="size-3.5" />
+                    Open Content
+                  </Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -110,8 +115,8 @@ export default function LessonsPage() {
               <div className="size-12 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors mb-3">
                 <Plus className="size-6 group-hover:scale-110 transition-transform" />
               </div>
-              <p className="font-bold">Create New Plan</p>
-              <p className="text-xs mt-1">Start from a blank canvas or AI</p>
+              <p className="font-bold">New Lesson Workspace</p>
+              <p className="text-xs mt-1">Start from your Scheme of Work</p>
             </Card>
           </Link>
         </div>
