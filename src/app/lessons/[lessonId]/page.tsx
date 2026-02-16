@@ -27,7 +27,8 @@ import {
   Eye,
   Settings2,
   Presentation,
-  Check
+  Check,
+  FileText
 } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
 import { generateTeachingContent } from "@/ai/flows/agent-generate-content"
