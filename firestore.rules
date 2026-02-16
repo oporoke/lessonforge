@@ -18,7 +18,7 @@ service cloud.firestore {
     // --- COLLECTION GROUP RULES ---
     // Universal rules for listing data across deep hierarchies
     // These must be defined at the root to support collectionGroup() queries
-    // The condition must match the query filter to satisfy "Rule-as-Filter"
+    // The resource == null condition is critical for Rule-as-Filter validation
 
     match /{path=**}/lessonPlans/{lessonPlanId} {
       allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
