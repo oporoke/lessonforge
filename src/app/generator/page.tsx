@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { generateExercises } from "@/ai/flows/generate-exercises"
 import { generateQuiz } from "@/ai/flows/generate-quizzes"
-import { Sparkles, Loader2, Check, Copy, Printer, Download } from "lucide-react"
+import { Sparkles, Loader2, Check, Copy, Printer, Download, FileText } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -52,30 +52,39 @@ export default function GeneratorPage() {
     if (!results) return ""
     let text = ""
     if (results.type === 'exercises') {
-      text = results.data.map((ex: any, i: number) => `Exercise ${i+1} (${ex.difficulty}):\nQ: ${ex.question}\nA: ${ex.answer}`).join('\n\n')
+      text = results.data.map((ex: any, i: number) => `Exercise ${i+1} (${ex.difficulty}):\nQuestion: ${ex.question}\nAnswer: ${ex.answer}`).join('\n\n')
     } else {
-      text = `${results.data.title}\n\n` + results.data.questions.map((q: any, i: number) => 
-        `${i+1}. ${q.questionText}\n${q.options ? 'Options: ' + q.options.join(', ') : ''}\nCorrect: ${q.correctAnswer}`
+      text = `${results.data.title}\nTarget Grade: ${grade}\n\n` + results.data.questions.map((q: any, i: number) => 
+        `${i+1}. ${q.questionText}\n${q.options ? 'Options: ' + q.options.join(', ') : ''}\nCorrect Answer: ${q.correctAnswer}`
       ).join('\n\n')
     }
     return text
   }
 
-  const handleDownload = () => {
+  const handleDownloadDoc = () => {
     const text = getFormattedText()
     if (!text) return
 
-    const blob = new Blob([text], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${topic.replace(/\s+/g, '_') || 'Generated_Content'}_${results.type}.txt`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    toast({ title: "Preparing Download", description: "Generating your document..." })
+
+    // Create a simple HTML structure for Word compatibility
+    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Exported Content</title></head><body>`;
+    const footer = `</body></html>`;
+    const htmlContent = `<h1>${topic || 'Generated Content'}</h1><p><strong>Grade Level:</strong> ${grade}</p><pre style="white-space: pre-wrap; font-family: sans-serif;">${text.replace(/\n/g, '<br>')}</pre>`;
     
-    toast({ title: "File Downloaded", description: "The content has been saved as a .txt file." })
+    const source = header + htmlContent + footer;
+    const blob = new Blob(['\ufeff', source], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${topic.replace(/\s+/g, '_') || 'LessonForge'}_Content.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    toast({ title: "Document Downloaded", description: "Ready for editing in Word or Google Docs." })
   }
 
   const handleCopyAll = async () => {
@@ -199,10 +208,10 @@ export default function GeneratorPage() {
             <h2 className="font-headline text-2xl font-semibold">Generated Preview</h2>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleCopyAll}>
-                <Copy className="size-3" /> Copy Text
+                <Copy className="size-3" /> Copy
               </Button>
-              <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleDownload}>
-                <Download className="size-3" /> Download .txt
+              <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleDownloadDoc}>
+                <FileText className="size-3" /> Download for Word
               </Button>
               <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleExportPDF}>
                 <Printer className="size-3" /> Print / PDF
