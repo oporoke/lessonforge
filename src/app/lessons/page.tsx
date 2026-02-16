@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Button } from "@/components/ui/button"
@@ -18,22 +19,31 @@ import {
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase"
-import { collection, query, orderBy } from "firebase/firestore"
+import { collectionGroup, query, orderBy, where } from "firebase/firestore"
 import { format } from "date-fns"
+import { useState } from "react"
 
 export default function LessonsPage() {
   const { user } = useUser()
   const db = useFirestore()
+  const [search, setSearch] = useState("")
 
   const lessonsQuery = useMemoFirebase(() => {
     if (!db || !user) return null
+    // Universal fetch of all lesson plans owned by this user
     return query(
-      collection(db, 'users', user.uid, 'schemesOfWork', 'default-scheme', 'subjects', 'math', 'topics', 'default-topic', 'subtopics', 'default-subtopic', 'lessonPlans'),
+      collectionGroup(db, 'lessonPlans'),
+      where('userId', '==', user.uid),
       orderBy('createdAt', 'desc')
     )
   }, [db, user])
 
   const { data: lessons, isLoading } = useCollection(lessonsQuery)
+
+  const filteredLessons = lessons?.filter(l => 
+    l.title.toLowerCase().includes(search.toLowerCase()) ||
+    (l.subjectId || "").toLowerCase().includes(search.toLowerCase())
+  )
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500">
@@ -53,7 +63,12 @@ export default function LessonsPage() {
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input placeholder="Search your lessons..." className="pl-10 h-11 border-none shadow-sm" />
+          <Input 
+            placeholder="Search your lessons..." 
+            className="pl-10 h-11 border-none shadow-sm" 
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         <Button variant="outline" size="icon" className="h-11 w-11"><Filter className="size-4" /></Button>
       </div>
@@ -65,12 +80,12 @@ export default function LessonsPage() {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {lessons?.map((lesson: any) => (
+          {filteredLessons?.map((lesson: any) => (
             <Card key={lesson.id} className="group hover:border-primary/50 transition-all border-none shadow-sm flex flex-col overflow-hidden">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <Badge variant="secondary" className="font-medium bg-primary/5 text-primary border-none capitalize">
-                    {lesson.subjectId || 'Mathematics'}
+                    {lesson.subjectId || 'Lesson'}
                   </Badge>
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><MoreHorizontal className="size-4" /></Button>
                 </div>

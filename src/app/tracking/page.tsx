@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -5,30 +6,37 @@ import { Progress } from "@/components/ui/progress"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell } from "recharts"
-
-const subjects = [
-  { name: "Mathematics", progress: 82, total: 24, completed: 20 },
-  { name: "Physics", progress: 65, total: 18, completed: 12 },
-  { name: "Biology", progress: 40, total: 20, completed: 8 },
-  { name: "Chemistry", progress: 25, total: 22, completed: 6 },
-]
-
-const chartData = [
-  { name: "Week 1", planned: 4, actual: 4 },
-  { name: "Week 2", planned: 5, actual: 3 },
-  { name: "Week 3", planned: 4, actual: 5 },
-  { name: "Week 4", planned: 6, actual: 4 },
-]
-
-const pieData = [
-  { name: "Completed", value: 46 },
-  { name: "In Progress", value: 30 },
-  { name: "Upcoming", value: 24 },
-]
-
-const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--muted-foreground))']
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase"
+import { collection, query, where, collectionGroup } from "firebase/firestore"
+import { Loader2 } from "lucide-react"
 
 export default function TrackingPage() {
+  const { user } = useUser()
+  const db = useFirestore()
+
+  const subtopicsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null
+    return query(collectionGroup(db, 'subtopics'), where('userId', '==', user.uid))
+  }, [db, user])
+
+  const { data: subtopics, isLoading } = useCollection(subtopicsQuery)
+
+  const completed = subtopics?.filter(s => s.syllabusCompletionStatus === 'Completed').length || 0
+  const inProgress = subtopics?.filter(s => s.syllabusCompletionStatus === 'In Progress').length || 0
+  const planned = subtopics?.filter(s => s.syllabusCompletionStatus === 'Planned').length || 0
+
+  const pieData = [
+    { name: "Completed", value: completed },
+    { name: "In Progress", value: inProgress },
+    { name: "Planned", value: planned },
+  ].filter(d => d.value > 0)
+
+  if (pieData.length === 0 && !isLoading) {
+    pieData.push({ name: "No Data", value: 1 })
+  }
+
+  const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--muted))']
+
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in slide-in-from-left-4 duration-500">
       <div>
@@ -39,27 +47,46 @@ export default function TrackingPage() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card className="border-none shadow-sm md:col-span-2">
           <CardHeader>
-            <CardTitle className="font-headline">Completion Progress</CardTitle>
+            <CardTitle className="font-headline">Unit Completion Overview</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="planned" fill="hsl(var(--muted))" radius={[4, 4, 0, 0]} name="Planned Lessons" />
-                  <Bar dataKey="actual" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Completed Lessons" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+             {isLoading ? (
+               <div className="h-[300px] flex items-center justify-center">
+                 <Loader2 className="animate-spin text-primary" />
+               </div>
+             ) : (
+                <div className="space-y-8 py-4">
+                  <div className="grid grid-cols-3 gap-4 text-center">
+                    <div className="space-y-1">
+                      <p className="text-2xl font-bold text-primary">{completed}</p>
+                      <p className="text-[10px] uppercase font-bold text-muted-foreground">Completed</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-2xl font-bold text-accent">{inProgress}</p>
+                      <p className="text-[10px] uppercase font-bold text-muted-foreground">In Progress</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-2xl font-bold text-muted-foreground">{planned}</p>
+                      <p className="text-[10px] uppercase font-bold text-muted-foreground">Planned</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                     <div className="flex justify-between text-sm">
+                        <span className="font-medium">Total Mastery</span>
+                        <span className="font-bold text-primary">
+                          {subtopics?.length ? Math.round((completed / subtopics.length) * 100) : 0}%
+                        </span>
+                     </div>
+                     <Progress value={subtopics?.length ? (completed / subtopics.length) * 100 : 0} className="h-3" />
+                  </div>
+                </div>
+             )}
           </CardContent>
         </Card>
 
         <Card className="border-none shadow-sm">
           <CardHeader>
-            <CardTitle className="font-headline">Curriculum Status</CardTitle>
+            <CardTitle className="font-headline">Curriculum Split</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full">
@@ -87,38 +114,38 @@ export default function TrackingPage() {
 
       <Card className="border-none shadow-sm">
         <CardHeader>
-          <CardTitle className="font-headline">Subject Overview</CardTitle>
+          <CardTitle className="font-headline">Unit Inventory</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Subject</TableHead>
-                <TableHead>Progress</TableHead>
-                <TableHead>Units</TableHead>
+                <TableHead>Subtopic Name</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Last Updated</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {subjects.map((subject) => (
-                <TableRow key={subject.name}>
-                  <TableCell className="font-medium">{subject.name}</TableCell>
-                  <TableCell className="w-[300px]">
-                    <div className="flex items-center gap-3">
-                      <Progress value={subject.progress} className="h-2 flex-1" />
-                      <span className="text-xs font-medium">{subject.progress}%</span>
-                    </div>
-                  </TableCell>
+              {subtopics?.map((sub) => (
+                <TableRow key={sub.id}>
+                  <TableCell className="font-medium">{sub.name}</TableCell>
                   <TableCell>
-                    {subject.completed} / {subject.total}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={subject.progress > 70 ? 'default' : 'outline'}>
-                      {subject.progress > 70 ? 'On Track' : subject.progress > 40 ? 'Moderate' : 'Behind'}
+                    <Badge variant={sub.syllabusCompletionStatus === 'Completed' ? 'default' : 'outline'}>
+                      {sub.syllabusCompletionStatus}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {sub.updatedAt ? new Date(sub.updatedAt).toLocaleDateString() : 'N/A'}
                   </TableCell>
                 </TableRow>
               ))}
+              {(!subtopics || subtopics.length === 0) && !isLoading && (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center py-10 text-muted-foreground italic">
+                    No units found in your Schemes of Work.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

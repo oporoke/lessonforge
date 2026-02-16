@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -10,53 +11,86 @@ import {
   Clock, 
   ArrowUpRight,
   TrendingUp,
-  FileText
+  FileText,
+  Loader2
 } from "lucide-react"
 import Link from "next/link"
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell } from "recharts"
-
-const stats = [
-  {
-    title: "Lesson Plans",
-    value: "24",
-    icon: FileText,
-    description: "4 drafted this week",
-    color: "hsl(var(--primary))"
-  },
-  {
-    title: "Topics Covered",
-    value: "18",
-    icon: CheckCircle2,
-    description: "82% of syllabus",
-    color: "hsl(var(--accent))"
-  },
-  {
-    title: "Active Schemes",
-    value: "3",
-    icon: BookOpen,
-    description: "Across 2 subjects",
-    color: "hsl(var(--primary))"
-  },
-  {
-    title: "Teaching Hours",
-    value: "128",
-    icon: Clock,
-    description: "+12 from last month",
-    color: "hsl(var(--accent))"
-  }
-]
-
-const chartData = [
-  { name: "Mon", lessons: 4 },
-  { name: "Tue", lessons: 3 },
-  { name: "Wed", lessons: 5 },
-  { name: "Thu", lessons: 2 },
-  { name: "Fri", lessons: 4 },
-  { name: "Sat", lessons: 1 },
-  { name: "Sun", lessons: 0 },
-]
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase"
+import { collection, query, where, collectionGroup } from "firebase/firestore"
 
 export default function DashboardPage() {
+  const { user } = useUser()
+  const db = useFirestore()
+
+  // Dynamic counts for dashboard
+  const lessonsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null
+    return query(collectionGroup(db, 'lessonPlans'), where('userId', '==', user.uid))
+  }, [db, user])
+
+  const schemesQuery = useMemoFirebase(() => {
+    if (!db || !user) return null
+    return query(collection(db, 'users', user.uid, 'schemesOfWork'))
+  }, [db, user])
+
+  const subtopicsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null
+    return query(collectionGroup(db, 'subtopics'), where('userId', '==', user.uid))
+  }, [db, user])
+
+  const { data: lessons, isLoading: lessonsLoading } = useCollection(lessonsQuery)
+  const { data: schemes, isLoading: schemesLoading } = useCollection(schemesQuery)
+  const { data: subtopics, isLoading: subsLoading } = useCollection(subtopicsQuery)
+
+  const completedSubs = subtopics?.filter(s => s.syllabusCompletionStatus === 'Completed') || []
+  const progressPercent = subtopics?.length ? Math.round((completedSubs.length / subtopics.length) * 100) : 0
+
+  const stats = [
+    {
+      title: "Lesson Plans",
+      value: lessons?.length.toString() || "0",
+      icon: FileText,
+      description: "Total blueprints forged",
+      color: "hsl(var(--primary))",
+      loading: lessonsLoading
+    },
+    {
+      title: "Syllabus Progress",
+      value: `${progressPercent}%`,
+      icon: CheckCircle2,
+      description: "Units fully mastered",
+      color: "hsl(var(--accent))",
+      loading: subsLoading
+    },
+    {
+      title: "Active Schemes",
+      value: schemes?.length.toString() || "0",
+      icon: BookOpen,
+      description: "Subject frameworks",
+      color: "hsl(var(--primary))",
+      loading: schemesLoading
+    },
+    {
+      title: "Teaching Steps",
+      value: (lessons?.length || 0 * 5).toString(),
+      icon: Clock,
+      description: "Planned activities",
+      color: "hsl(var(--accent))",
+      loading: lessonsLoading
+    }
+  ]
+
+  const chartData = [
+    { name: "Mon", lessons: 4 },
+    { name: "Tue", lessons: 3 },
+    { name: "Wed", lessons: 5 },
+    { name: "Thu", lessons: 2 },
+    { name: "Fri", lessons: 4 },
+    { name: "Sat", lessons: 1 },
+    { name: "Sun", lessons: 0 },
+  ]
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -69,7 +103,7 @@ export default function DashboardPage() {
             <Link href="/tracking">View Report</Link>
           </Button>
           <Button asChild>
-            <Link href="/lessons" className="flex items-center gap-2">
+            <Link href="/lessons/new" className="flex items-center gap-2">
               <PlusCircle className="size-4" />
               New Lesson
             </Link>
@@ -85,11 +119,17 @@ export default function DashboardPage() {
               <stat.icon className="size-4" style={{ color: stat.color }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold font-headline">{stat.value}</div>
-              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                <TrendingUp className="size-3 text-green-500" />
-                {stat.description}
-              </p>
+              {stat.loading ? (
+                <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              ) : (
+                <>
+                  <div className="text-2xl font-bold font-headline">{stat.value}</div>
+                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                    <TrendingUp className="size-3 text-green-500" />
+                    {stat.description}
+                  </p>
+                </>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -137,33 +177,26 @@ export default function DashboardPage() {
         <Card className="lg:col-span-3 border-none shadow-sm">
           <CardHeader>
             <CardTitle className="font-headline text-xl">Syllabus Progress</CardTitle>
-            <CardDescription>Mathematics - Advanced Calculus</CardDescription>
+            <CardDescription>Overall Curriculum Mastery</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Unit 1: Derivatives</span>
-                <span className="text-muted-foreground">100%</span>
+                <span className="font-medium">Total Curriculum</span>
+                <span className="text-muted-foreground">{progressPercent}%</span>
               </div>
-              <Progress value={100} className="h-2" />
+              <Progress value={progressPercent} className="h-2" />
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Unit 2: Integrals</span>
-                <span className="text-muted-foreground">75%</span>
-              </div>
-              <Progress value={75} className="h-2" />
+            
+            <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
+               <p className="text-xs text-muted-foreground leading-relaxed italic">
+                 "Consistent progress across your subjects. You have completed {completedSubs.length} out of {subtopics?.length || 0} subtopics in your current schemes."
+               </p>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Unit 3: Vector Spaces</span>
-                <span className="text-muted-foreground">30%</span>
-              </div>
-              <Progress value={30} className="h-2" />
-            </div>
+
             <Button variant="ghost" className="w-full mt-4 flex items-center justify-center gap-2 group" asChild>
               <Link href="/schemes">
-                View All Units
+                Manage Schemes
                 <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
             </Button>
