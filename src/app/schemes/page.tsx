@@ -128,26 +128,26 @@ function TopicItem({ userId, schemeId, subjectId, topic }: { userId: string, sch
   }
 
   return (
-    <AccordionItem value={topic.id} className="border-b last:border-0 px-6">
-      <AccordionTrigger className="hover:no-underline py-4">
-        <div className="flex flex-1 items-center justify-between pr-4 text-left">
-          <div className="flex items-center gap-4">
+    <AccordionItem value={topic.id} className="border-b last:border-0">
+      <div className="flex items-center px-6 group">
+        <AccordionTrigger className="hover:no-underline py-4 flex-1 pr-4">
+          <div className="flex items-center gap-4 text-left">
             <GripVertical className="size-4 text-muted-foreground cursor-grab shrink-0" />
             <span className="font-medium text-lg leading-tight">{topic.name}</span>
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
-            onClick={(e) => {
-              e.stopPropagation()
-              handleDeleteTopic()
-            }}
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      </AccordionTrigger>
+        </AccordionTrigger>
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleDeleteTopic()
+          }}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
       <AccordionContent>
         <div className="pl-12 py-2 space-y-2">
           {isLoading ? (
