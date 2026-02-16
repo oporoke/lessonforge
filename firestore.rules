@@ -17,7 +17,7 @@ service cloud.firestore {
 
     // --- COLLECTION GROUP RULES ---
     // Universal rules for listing data across deep hierarchies
-    // Note: resource evaluation in list rules is applied to each document in the result set
+    // These must be defined at the root to support collectionGroup() queries
 
     match /{path=**}/lessonPlans/{lessonPlanId} {
       allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
