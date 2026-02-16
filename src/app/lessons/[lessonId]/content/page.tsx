@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -18,7 +19,8 @@ import {
   CheckCircle2, 
   Check, 
   Clock, 
-  Settings2
+  Settings2,
+  GraduationCap
 } from "lucide-react"
 import { generateTeachingContent } from "@/ai/flows/agent-generate-content"
 import { useToast } from "@/hooks/use-toast"
@@ -137,16 +139,6 @@ export default function DeliveryWorkspacePage() {
         </div>
         <div className="flex gap-2">
           <Button 
-            variant="outline" 
-            className="border-primary text-primary hover:bg-primary/5"
-            asChild
-          >
-            <Link href={`/lessons/${lessonId}`}>
-              <Settings2 className="size-4 mr-2" />
-              Edit Plan
-            </Link>
-          </Button>
-          <Button 
             className="bg-accent text-white shadow-lg hover:scale-105 transition-transform"
             onClick={handleAgentGenerate}
             disabled={isGenerating || !blocks?.length}
@@ -155,9 +147,14 @@ export default function DeliveryWorkspacePage() {
             {blocks?.some(b => b.content) ? 'Regenerate Material' : 'Invoke Teacher Agent'}
           </Button>
           <Button className="bg-primary text-white shadow-md" asChild>
+            <Link href={`/lessons/${lessonId}/student`}>
+              <GraduationCap className="size-5 mr-2" />
+              Student View
+            </Link>
+          </Button>
+          <Button variant="outline" size="icon" asChild>
             <Link href={`/lessons/${lessonId}/slides`}>
-              <Presentation className="size-4 mr-2" />
-              Slide Deck
+              <Presentation className="size-4" />
             </Link>
           </Button>
         </div>
@@ -302,12 +299,17 @@ export default function DeliveryWorkspacePage() {
 
             <Card className="border-none shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Resources</CardTitle>
+                <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Classroom Links</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 <Button variant="outline" className="w-full justify-start h-11" asChild>
+                  <Link href={`/lessons/${lessonId}/student`}>
+                    <GraduationCap className="size-4 mr-2 text-primary" /> Student Experience
+                  </Link>
+                </Button>
+                <Button variant="outline" className="w-full justify-start h-11" asChild>
                   <Link href={`/lessons/${lessonId}/slides`}>
-                    <Presentation className="size-4 mr-2 text-primary" /> Present Lesson
+                    <Presentation className="size-4 mr-2 text-primary" /> Slide Presentation
                   </Link>
                 </Button>
               </CardContent>
