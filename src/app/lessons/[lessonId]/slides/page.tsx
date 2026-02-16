@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useParams, useRouter } from "next/navigation"
@@ -21,7 +22,9 @@ import {
   Presentation,
   BrainCircuit,
   Eye,
-  Loader2
+  Loader2,
+  Image as ImageIcon,
+  Video
 } from "lucide-react"
 import { useState, useEffect } from "react"
 
@@ -116,38 +119,40 @@ export default function SlideDeckPage() {
             {slides.map((slide: any, index: number) => (
               <CarouselItem key={index}>
                 <Card className="bg-white border-none shadow-2xl rounded-[2rem] aspect-video flex flex-col overflow-hidden">
-                  <CardContent className="flex-1 p-0 flex flex-col text-slate-900">
+                  <CardContent className="flex-1 p-0 flex flex-col text-slate-900 overflow-hidden">
                     
                     {/* Header Bar */}
-                    <div className="h-4 bg-primary w-full" />
+                    <div className="h-4 bg-primary w-full shrink-0" />
 
                     {slide.type === 'title' && (
-                      <div className="flex-1 flex flex-col justify-center p-20 space-y-12">
-                        <div className="space-y-4">
-                          <span className="text-primary font-bold uppercase tracking-widest text-sm">Lesson Kick-off</span>
-                          <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight">
-                            {slide.title}
-                          </h2>
-                        </div>
-                        <div className="space-y-6">
-                          <h3 className="flex items-center gap-3 text-2xl font-bold text-slate-700 border-b pb-2">
-                            <CheckCircle2 className="size-7 text-primary" /> Key Learning Targets
-                          </h3>
-                          <ul className="grid gap-6 sm:grid-cols-2">
-                            {slide.objectives.map((obj: string, i: number) => (
-                              <li key={i} className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-lg font-medium text-slate-600 shadow-sm flex gap-4 items-start italic">
-                                <div className="size-2 rounded-full bg-primary mt-2 shrink-0" />
-                                "{obj}"
-                              </li>
-                            ))}
-                          </ul>
+                      <div className="flex-1 flex flex-col p-20 overflow-y-auto custom-scrollbar">
+                        <div className="space-y-12 my-auto">
+                          <div className="space-y-4">
+                            <span className="text-primary font-bold uppercase tracking-widest text-sm">Lesson Kick-off</span>
+                            <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight">
+                              {slide.title}
+                            </h2>
+                          </div>
+                          <div className="space-y-6">
+                            <h3 className="flex items-center gap-3 text-2xl font-bold text-slate-700 border-b pb-2">
+                              <CheckCircle2 className="size-7 text-primary" /> Key Learning Targets
+                            </h3>
+                            <ul className="grid gap-6 sm:grid-cols-2">
+                              {slide.objectives.map((obj: string, i: number) => (
+                                <li key={i} className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-lg font-medium text-slate-600 shadow-sm flex gap-4 items-start italic">
+                                  <div className="size-2 rounded-full bg-primary mt-2 shrink-0" />
+                                  "{obj}"
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         </div>
                       </div>
                     )}
 
                     {slide.type === 'text' && (
-                      <div className="flex-1 flex flex-col p-20 space-y-10">
-                        <div className="flex justify-between items-start border-b pb-6">
+                      <div className="flex-1 flex flex-col p-20 overflow-hidden">
+                        <div className="flex justify-between items-start border-b pb-6 shrink-0">
                           <div className="space-y-1">
                             <span className="text-primary font-bold uppercase tracking-widest text-sm">Learning Material</span>
                             <h2 className="text-4xl font-headline font-bold text-slate-800">{slide.description}</h2>
@@ -156,7 +161,7 @@ export default function SlideDeckPage() {
                             <Clock className="size-4" /> {slide.durationMinutes}m
                           </div>
                         </div>
-                        <div className="flex-1 overflow-y-auto pr-4 scrollbar-hide">
+                        <div className="flex-1 overflow-y-auto mt-10 pr-4 custom-scrollbar">
                           <div className="text-3xl leading-relaxed text-slate-700 font-body whitespace-pre-wrap">
                             {slide.content || (
                               <div className="flex flex-col items-center justify-center h-full text-slate-300 gap-4">
@@ -171,12 +176,14 @@ export default function SlideDeckPage() {
 
                     {slide.type === 'image' && (
                       <div className="flex-1 flex overflow-hidden">
-                        <div className="w-1/2 p-20 space-y-10 flex flex-col justify-center">
-                          <div className="space-y-2">
-                             <span className="text-primary font-bold uppercase tracking-widest text-sm">Visual Discovery</span>
-                             <h2 className="text-5xl font-headline font-bold text-slate-800">{slide.description}</h2>
+                        <div className="w-1/2 p-20 flex flex-col overflow-y-auto custom-scrollbar">
+                          <div className="my-auto space-y-10">
+                            <div className="space-y-2">
+                               <span className="text-primary font-bold uppercase tracking-widest text-sm">Visual Discovery</span>
+                               <h2 className="text-5xl font-headline font-bold text-slate-800">{slide.description}</h2>
+                            </div>
+                            <p className="text-2xl text-slate-600 leading-relaxed">Study this visual reference carefully. Be prepared to discuss your observations.</p>
                           </div>
-                          <p className="text-2xl text-slate-600 leading-relaxed">Study this visual reference carefully. Be prepared to discuss your observations.</p>
                         </div>
                         <div className="w-1/2 bg-slate-100 relative">
                           {slide.content ? (
@@ -207,20 +214,22 @@ export default function SlideDeckPage() {
                     )}
 
                     {slide.type === 'assessment' && (
-                      <div className="flex-1 flex flex-col p-20 space-y-12 bg-accent/5">
-                        <div className="space-y-4">
-                          <span className="text-accent font-bold uppercase tracking-widest text-sm">Learning Check</span>
-                          <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight flex items-center gap-6">
-                            <BrainCircuit className="size-16 text-accent" /> Show What You Know
-                          </h2>
-                        </div>
-                        <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
-                          {slide.questions.slice(0, 4).map((q: any, i: number) => (
-                            <div key={i} className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm flex gap-6 hover:border-accent/50 transition-colors">
-                              <span className="flex-none size-12 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold text-2xl shadow-inner">Q{i+1}</span>
-                              <p className="text-2xl font-bold text-slate-700 leading-snug">{q.question}</p>
-                            </div>
-                          ))}
+                      <div className="flex-1 flex flex-col p-20 bg-accent/5 overflow-y-auto custom-scrollbar">
+                        <div className="space-y-12">
+                          <div className="space-y-4">
+                            <span className="text-accent font-bold uppercase tracking-widest text-sm">Learning Check</span>
+                            <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight flex items-center gap-6">
+                              <BrainCircuit className="size-16 text-accent" /> Show What You Know
+                            </h2>
+                          </div>
+                          <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+                            {slide.questions.map((q: any, i: number) => (
+                              <div key={i} className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm flex gap-6 hover:border-accent/50 transition-colors">
+                                <span className="flex-none size-12 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold text-2xl shadow-inner">Q{i+1}</span>
+                                <p className="text-2xl font-bold text-slate-700 leading-snug">{q.question}</p>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     )}
@@ -237,8 +246,24 @@ export default function SlideDeckPage() {
         </Carousel>
       </main>
 
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #e2e8f0;
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #cbd5e1;
+        }
+      `}</style>
+
       {/* Footer */}
-      <footer className="p-6 bg-slate-900 border-t border-white/10 flex items-center justify-between">
+      <footer className="p-6 bg-slate-900 border-t border-white/10 flex items-center justify-between shrink-0">
         <div className="flex gap-4">
            <Button 
             variant="ghost" 
