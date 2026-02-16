@@ -1,10 +1,9 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * LessonForge Security Rules - Definitive Production Fix
+     * LessonForge Security Rules - Production Collection Group Fix
      */
 
     function isSignedIn() {
@@ -15,69 +14,45 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- COLLECTION GROUP RULES ---
-    // These MUST be defined at the root to support collectionGroup() queries.
-    // The (resource == null) condition is the official way to support "Rule-as-Filter".
+    // --- GLOBAL COLLECTION GROUP RULES ---
+    // These must be defined at the root to support collectionGroup() queries.
+    // They ensure that any query across these collections is filtered by the owner's UID.
     
-    match /{path=**}/lessonPlans/{lessonPlanId} {
-      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+    match /{path=**}/lessonPlans/{id} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
     }
 
-    match /{path=**}/subtopics/{subtopicId} {
-      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+    match /{path=**}/subtopics/{id} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+    }
+
+    match /{path=**}/subjects/{id} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+    }
+
+    match /{path=**}/topics/{id} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+    }
+
+    match /{path=**}/contentBlocks/{id} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
     }
 
     // --- STANDARD PATH RULES ---
 
     match /users/{userId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId);
+      // User profile access
+      allow read, write: if isOwner(userId);
 
-      match /schemesOfWork/{schemeOfWorkId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
-        allow delete: if isOwner(userId);
-
-        match /subjects/{subjectId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId) && request.resource.data.userId == userId;
-          allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
-          allow delete: if isOwner(userId);
-
-          match /topics/{topicId} {
-            allow get, list: if isOwner(userId);
-            allow create: if isOwner(userId) && request.resource.data.userId == userId;
-            allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
-            allow delete: if isOwner(userId);
-
-            match /subtopics/{subtopicId} {
-              // Redundant but safe: standard path rules
-              allow get, list: if isOwner(userId);
-              allow create: if isOwner(userId) && request.resource.data.userId == userId;
-              allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
-              allow delete: if isOwner(userId);
-
-              match /lessonPlans/{lessonPlanId} {
-                allow get, list: if isOwner(userId);
-                allow create: if isOwner(userId) && request.resource.data.userId == userId;
-                allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
-                allow delete: if isOwner(userId);
-
-                match /contentBlocks/{contentBlockId} {
-                  allow get, list: if isOwner(userId);
-                  allow create: if isOwner(userId);
-                  allow update: if isOwner(userId);
-                  allow delete: if isOwner(userId);
-                }
-              }
-            }
-          }
-        }
+      // Recursive match for all user-owned data under their specific path.
+      // This covers schemesOfWork, subjects, topics, subtopics, etc.
+      match /{allPaths=**} {
+        allow read, write: if isOwner(userId);
       }
     }
   }

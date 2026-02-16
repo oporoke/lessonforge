@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,6 +23,7 @@ export default function DashboardPage() {
   const db = useFirestore()
 
   // Dynamic counts for dashboard using Collection Group queries
+  // These require the 'userId' filter to match the Security Rules
   const lessonsQuery = useMemoFirebase(() => {
     if (!db || !user) return null
     return query(collectionGroup(db, 'lessonPlans'), where('userId', '==', user.uid))
