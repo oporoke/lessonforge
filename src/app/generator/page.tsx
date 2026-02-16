@@ -1,15 +1,15 @@
+
 "use client"
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { generateExercises } from "@/ai/flows/generate-exercises"
 import { generateQuiz } from "@/ai/flows/generate-quizzes"
-import { Sparkles, Loader2, Check, Copy, FileDown, Printer } from "lucide-react"
+import { Sparkles, Loader2, Check, Copy, Printer } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -48,7 +48,7 @@ export default function GeneratorPage() {
     }
   }
 
-  const handleCopyAll = () => {
+  const handleCopyAll = async () => {
     if (!results) return
     let text = ""
     if (results.type === 'exercises') {
@@ -58,8 +58,32 @@ export default function GeneratorPage() {
         `${i+1}. ${q.questionText}\n${q.options ? q.options.join(', ') : ''}\nCorrect: ${q.correctAnswer}`
       ).join('\n\n')
     }
-    navigator.clipboard.writeText(text)
-    toast({ title: "Copied to clipboard" })
+
+    try {
+      // Robust copy logic for cross-browser and local development compatibility (Edge/Chrome/Safari)
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text)
+        toast({ title: "Copied to clipboard" })
+      } else {
+        const textArea = document.createElement("textarea")
+        textArea.value = text
+        textArea.style.position = "fixed"
+        textArea.style.left = "-9999px"
+        textArea.style.top = "0"
+        document.body.appendChild(textArea)
+        textArea.focus()
+        textArea.select()
+        const successful = document.execCommand('copy')
+        textArea.remove()
+        if (successful) {
+          toast({ title: "Copied to clipboard" })
+        } else {
+          throw new Error("Copy command was unsuccessful")
+        }
+      }
+    } catch (err) {
+      toast({ title: "Failed to copy", description: "Please manually select and copy the text.", variant: "destructive" })
+    }
   }
 
   const handleExportPDF = () => {
@@ -235,32 +259,6 @@ export default function GeneratorPage() {
           </div>
         </div>
       )}
-
-      <style jsx global>{`
-        @media print {
-          body {
-            background-color: white !important;
-            padding: 0 !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-          .print-area {
-            display: block !important;
-            width: 100% !important;
-          }
-          main {
-            padding: 0 !important;
-            margin: 0 !important;
-          }
-          header, sidebar, nav, .sidebar-inset {
-            display: none !important;
-          }
-          .sidebar-wrapper, [data-sidebar="sidebar"] {
-            display: none !important;
-          }
-        }
-      `}</style>
     </div>
   )
 }
