@@ -29,7 +29,8 @@ import {
   Edit3,
   BookOpen,
   Eye,
-  Settings2
+  Settings2,
+  Presentation
 } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
 import { generateTeachingContent } from "@/ai/flows/agent-generate-content"
@@ -40,6 +41,7 @@ import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/no
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import Link from "next/link"
 
 type ContentBlockType = 'text' | 'image' | 'video'
 
@@ -225,8 +227,8 @@ export default function LessonWorkspacePage() {
           type: (b.type as ContentBlockType) || 'text',
           name: b.description || "Activity",
           durationMinutes: b.durationMinutes || 5,
-          description: b.description || '', // Brief structural note
-          content: b.content || "" // Detailed script
+          description: b.description || '', 
+          content: b.content || "" 
         }))
       }))
     }
@@ -249,8 +251,8 @@ export default function LessonWorkspacePage() {
           type: 'text',
           name: a.name,
           durationMinutes: a.durationMinutes,
-          description: a.description, // Structural brief
-          content: '' // Detailed script left empty for Agent or manual input
+          description: a.description, 
+          content: '' 
         })),
         assessmentIdeas: data.assessmentIdeas,
         assessmentQuestions: data.assessmentQuestions || []
@@ -323,7 +325,7 @@ export default function LessonWorkspacePage() {
         type: act.type,
         content: act.content,
         orderIndex: idx,
-        description: act.name, // Using name as description for structure
+        description: act.name, 
         durationMinutes: act.durationMinutes,
         updatedAt: new Date().toISOString(),
         userId: user.uid,
@@ -582,14 +584,16 @@ export default function LessonWorkspacePage() {
 
               <Card className="border-none shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Quick Export</CardTitle>
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Quick Actions</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <Button variant="outline" className="w-full justify-start gap-2 h-11">
-                    <FileText className="size-4 text-primary" /> Download PDF
+                  <Button variant="outline" className="w-full justify-start gap-2 h-11" asChild>
+                    <Link href={`/lessons/${lessonId}/slides`}>
+                      <Presentation className="size-4 text-primary" /> Slide Deck
+                    </Link>
                   </Button>
                   <Button variant="outline" className="w-full justify-start gap-2 h-11">
-                    <ImageIcon className="size-4 text-primary" /> Slide Deck
+                    <FileText className="size-4 text-primary" /> Download PDF
                   </Button>
                 </CardContent>
               </Card>
@@ -648,13 +652,13 @@ export default function LessonWorkspacePage() {
                 <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/5">
                   <CardTitle className="font-headline text-xl">Plan Sequence</CardTitle>
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('text')}>
+                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('text', setPlanData)}>
                       <Plus className="size-3 mr-1" /> Text Step
                     </Button>
-                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('image')}>
+                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('image', setPlanData)}>
                       <ImageIcon className="size-3 mr-1" /> Image
                     </Button>
-                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('video')}>
+                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('video', setPlanData)}>
                       <Video className="size-3 mr-1" /> Video
                     </Button>
                   </div>
