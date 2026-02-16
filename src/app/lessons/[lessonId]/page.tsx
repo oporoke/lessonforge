@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, ArrowLeft, Type, Video, Image as ImageIcon, GripVertical, CheckCircle2 } from "lucide-react"
+import { FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, ArrowLeft, Type, Video, Image as ImageIcon, GripVertical, CheckCircle2, BrainCircuit } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
+import { generateTeachingContent } from "@/ai/flows/agent-generate-content"
 import { useToast } from "@/hooks/use-toast"
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
 import { doc, collection, query, orderBy } from "firebase/firestore"
@@ -139,6 +140,7 @@ export default function EditLessonPage() {
   const [duration, setDuration] = useState(45)
   const [isDrafting, setIsDrafting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isGeneratingContent, setIsGeneratingContent] = useState(false)
   
   const [planData, setPlanData] = useState({
     title: "",
@@ -234,6 +236,40 @@ export default function EditLessonPage() {
       toast({ title: "Draft Failed", description: "AI could not generate the plan.", variant: "destructive" })
     } finally {
       setIsDrafting(false)
+    }
+  }
+
+  const handleAgentContent = async () => {
+    if (planData.activities.length === 0) {
+      toast({ title: "No Activities", description: "Please add activities before generating teaching content.", variant: "destructive" })
+      return
+    }
+    setIsGeneratingContent(true)
+    try {
+      const result = await generateTeachingContent({
+        title: planData.title,
+        learningObjectives: planData.learningObjectives,
+        activities: planData.activities.map(a => ({
+          name: a.name,
+          description: a.description || a.content,
+          durationMinutes: a.durationMinutes
+        }))
+      })
+
+      const updatedActivities = planData.activities.map(act => {
+        const generated = result.detailedContent.find(g => g.activityName === act.name)
+        if (generated && act.type === 'text') {
+          return { ...act, content: generated.content }
+        }
+        return act
+      })
+
+      setPlanData(prev => ({ ...prev, activities: updatedActivities }))
+      toast({ title: "Content Generated", description: "Teacher Agent has drafted the delivery content for your activities." })
+    } catch (err) {
+      toast({ title: "Agent Failed", description: "The agent could not generate teaching content.", variant: "destructive" })
+    } finally {
+      setIsGeneratingContent(false)
     }
   }
 
@@ -400,15 +436,26 @@ export default function EditLessonPage() {
                   onChange={(e) => setDuration(parseInt(e.target.value) || 0)}
                 />
               </div>
-              <Button 
-                variant="outline" 
-                className="w-full border-accent text-accent hover:bg-accent/5"
-                onClick={handleAIDraft}
-                disabled={isDrafting}
-              >
-                {isDrafting ? <Loader2 className="size-4 animate-spin mr-2" /> : <Sparkles className="size-4 mr-2" />}
-                Re-draft with AI
-              </Button>
+              <div className="pt-4 space-y-2">
+                <Button 
+                  variant="outline" 
+                  className="w-full border-accent text-accent hover:bg-accent/5"
+                  onClick={handleAIDraft}
+                  disabled={isDrafting}
+                >
+                  {isDrafting ? <Loader2 className="size-4 animate-spin mr-2" /> : <Sparkles className="size-4 mr-2" />}
+                  Re-draft with AI
+                </Button>
+                <Button 
+                  className="w-full bg-accent hover:bg-accent/90 flex items-center gap-2"
+                  onClick={handleAgentContent}
+                  disabled={isGeneratingContent || planData.activities.length === 0}
+                >
+                  {isGeneratingContent ? <Loader2 className="size-4 animate-spin" /> : <BrainCircuit className="size-4" />}
+                  Teacher Agent Mode
+                </Button>
+                <p className="text-[10px] text-muted-foreground text-center italic">Agent mode fills activity content based on your plan.</p>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -475,57 +522,55 @@ export default function EditLessonPage() {
                     </DndContext>
                   </div>
 
-                  {planData.assessmentQuestions.length > 0 && (
-                    <div className="pt-6 border-t space-y-4">
-                      <Label className="text-primary font-bold">Assessment Questions</Label>
-                      <div className="space-y-4">
-                        {planData.assessmentQuestions.map((q, i) => (
-                          <div key={i} className="grid gap-2 p-3 border rounded-md bg-muted/20 relative group">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="absolute -top-2 -right-2 size-6 bg-background border rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => {
-                                const newQ = planData.assessmentQuestions.filter((_, idx) => idx !== i);
-                                setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
-                              }}
-                            >
-                              <Trash2 className="size-3" />
-                            </Button>
-                            <Input 
-                              placeholder="Question" 
-                              value={q.question} 
-                              onChange={(e) => {
-                                const newQ = [...planData.assessmentQuestions];
-                                newQ[i].question = e.target.value;
-                                setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
-                              }}
-                            />
-                            <Input 
-                              placeholder="Answer" 
-                              value={q.answer} 
-                              onChange={(e) => {
-                                const newQ = [...planData.assessmentQuestions];
-                                newQ[i].answer = e.target.value;
-                                setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
-                              }}
-                            />
-                          </div>
-                        ))}
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="w-full text-xs"
-                          onClick={() => setPlanData(prev => ({ 
-                            ...prev, 
-                            assessmentQuestions: [...prev.assessmentQuestions, { question: '', answer: '' }] 
-                          }))}
-                        >
-                          <Plus className="size-3 mr-1" /> Add Assessment Question
-                        </Button>
-                      </div>
+                  <div className="pt-6 border-t space-y-4">
+                    <Label className="text-primary font-bold">Assessment Questions</Label>
+                    <div className="space-y-4">
+                      {planData.assessmentQuestions.map((q, i) => (
+                        <div key={i} className="grid gap-2 p-3 border rounded-md bg-muted/20 relative group">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="absolute -top-2 -right-2 size-6 bg-background border rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={() => {
+                              const newQ = planData.assessmentQuestions.filter((_, idx) => idx !== i);
+                              setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
+                            }}
+                          >
+                            <Trash2 className="size-3" />
+                          </Button>
+                          <Input 
+                            placeholder="Question" 
+                            value={q.question} 
+                            onChange={(e) => {
+                              const newQ = [...planData.assessmentQuestions];
+                              newQ[i].question = e.target.value;
+                              setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
+                            }}
+                          />
+                          <Input 
+                            placeholder="Answer" 
+                            value={q.answer} 
+                            onChange={(e) => {
+                              const newQ = [...planData.assessmentQuestions];
+                              newQ[i].answer = e.target.value;
+                              setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
+                            }}
+                          />
+                        </div>
+                      ))}
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full text-xs"
+                        onClick={() => setPlanData(prev => ({ 
+                          ...prev, 
+                          assessmentQuestions: [...prev.assessmentQuestions, { question: '', answer: '' }] 
+                        }))}
+                      >
+                        <Plus className="size-3 mr-1" /> Add Assessment Question
+                      </Button>
                     </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
