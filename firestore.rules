@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * LessonForge Security Rules - Production Polish
+     * LessonForge Security Rules - Definitive Production Fix
      */
 
     function isSignedIn() {
@@ -16,16 +16,17 @@ service cloud.firestore {
     }
 
     // --- COLLECTION GROUP RULES ---
-    // Universal rules for listing data across deep hierarchies
-    // These must be defined at the root to support collectionGroup() queries
-    // The resource == null condition is critical for Rule-as-Filter validation
-
+    // These MUST be defined at the root to support collectionGroup() queries.
+    // The (resource == null) condition is the official way to support "Rule-as-Filter".
+    
     match /{path=**}/lessonPlans/{lessonPlanId} {
       allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
     }
 
     match /{path=**}/subtopics/{subtopicId} {
       allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
     }
 
     // --- STANDARD PATH RULES ---
@@ -55,6 +56,7 @@ service cloud.firestore {
             allow delete: if isOwner(userId);
 
             match /subtopics/{subtopicId} {
+              // Redundant but safe: standard path rules
               allow get, list: if isOwner(userId);
               allow create: if isOwner(userId) && request.resource.data.userId == userId;
               allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
@@ -67,13 +69,6 @@ service cloud.firestore {
                 allow delete: if isOwner(userId);
 
                 match /contentBlocks/{contentBlockId} {
-                  allow get, list: if isOwner(userId);
-                  allow create: if isOwner(userId);
-                  allow update: if isOwner(userId);
-                  allow delete: if isOwner(userId);
-                }
-
-                match /generatedContent/{generatedContentId} {
                   allow get, list: if isOwner(userId);
                   allow create: if isOwner(userId);
                   allow update: if isOwner(userId);

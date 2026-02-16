@@ -23,7 +23,7 @@ export default function DashboardPage() {
   const { user } = useUser()
   const db = useFirestore()
 
-  // Dynamic counts for dashboard
+  // Dynamic counts for dashboard using Collection Group queries
   const lessonsQuery = useMemoFirebase(() => {
     if (!db || !user) return null
     return query(collectionGroup(db, 'lessonPlans'), where('userId', '==', user.uid))
@@ -120,7 +120,9 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               {stat.loading ? (
-                <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                <div className="h-8 flex items-center">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                </div>
               ) : (
                 <>
                   <div className="text-2xl font-bold font-headline">{stat.value}</div>
@@ -183,14 +185,18 @@ export default function DashboardPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium">Total Curriculum</span>
-                <span className="text-muted-foreground">{progressPercent}%</span>
+                <span className="text-muted-foreground">{subsLoading ? '...' : `${progressPercent}%`}</span>
               </div>
-              <Progress value={progressPercent} className="h-2" />
+              <Progress value={subsLoading ? 0 : progressPercent} className="h-2" />
             </div>
             
             <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
                <p className="text-xs text-muted-foreground leading-relaxed italic">
-                 "Consistent progress across your subjects. You have completed {completedSubs.length} out of {subtopics?.length || 0} subtopics in your current schemes."
+                 {subsLoading ? (
+                   "Loading curriculum stats..."
+                 ) : (
+                   `Consistent progress across your subjects. You have completed ${completedSubs.length} out of ${subtopics?.length || 0} subtopics in your current schemes.`
+                 )}
                </p>
             </div>
 
