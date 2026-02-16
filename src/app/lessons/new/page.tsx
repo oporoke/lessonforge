@@ -534,6 +534,58 @@ export default function NewLessonPage() {
                       </DndContext>
                     </div>
                   </div>
+
+                  {planData.assessmentQuestions.length > 0 && (
+                    <div className="pt-6 border-t space-y-4">
+                      <Label className="text-primary font-bold">Assessment Questions</Label>
+                      <div className="space-y-4">
+                        {planData.assessmentQuestions.map((q, i) => (
+                          <div key={i} className="grid gap-2 p-3 border rounded-md bg-muted/20 relative group">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="absolute -top-2 -right-2 size-6 bg-background border rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={() => {
+                                const newQ = planData.assessmentQuestions.filter((_, idx) => idx !== i);
+                                setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
+                              }}
+                            >
+                              <Trash2 className="size-3" />
+                            </Button>
+                            <Input 
+                              placeholder="Question" 
+                              value={q.question} 
+                              onChange={(e) => {
+                                const newQ = [...planData.assessmentQuestions];
+                                newQ[i].question = e.target.value;
+                                setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
+                              }}
+                            />
+                            <Input 
+                              placeholder="Answer" 
+                              value={q.answer} 
+                              onChange={(e) => {
+                                const newQ = [...planData.assessmentQuestions];
+                                newQ[i].answer = e.target.value;
+                                setPlanData(prev => ({ ...prev, assessmentQuestions: newQ }));
+                              }}
+                            />
+                          </div>
+                        ))}
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full text-xs"
+                          onClick={() => setPlanData(prev => ({ 
+                            ...prev, 
+                            assessmentQuestions: [...prev.assessmentQuestions, { question: '', answer: '' }] 
+                          }))}
+                        >
+                          <Plus className="size-3 mr-1" /> Add Assessment Question
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
