@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { generateExercises } from "@/ai/flows/generate-exercises"
 import { generateQuiz } from "@/ai/flows/generate-quizzes"
-import { Sparkles, Loader2, Check, Copy, FileDown } from "lucide-react"
+import { Sparkles, Loader2, Check, Copy, FileDown, Printer } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
 
 export default function GeneratorPage() {
   const [loading, setLoading] = useState(false)
@@ -25,7 +26,7 @@ export default function GeneratorPage() {
     try {
       const data = await generateExercises({ topic, gradeLevel: grade })
       setResults({ type: 'exercises', data })
-      toast({ title: "Content Generated!", description: "Exercises are ready for review." })
+      toast({ title: "Exercises Forged!", description: "Formative practice items are ready." })
     } catch (err) {
       toast({ title: "Error", description: "Failed to generate exercises.", variant: "destructive" })
     } finally {
@@ -39,7 +40,7 @@ export default function GeneratorPage() {
     try {
       const data = await generateQuiz({ topic, gradeLevel: grade, numberOfQuestions: 5 })
       setResults({ type: 'quiz', data })
-      toast({ title: "Quiz Generated!", description: "Quiz questions are ready for review." })
+      toast({ title: "Quiz Forged!", description: "Summative assessment is ready." })
     } catch (err) {
       toast({ title: "Error", description: "Failed to generate quiz.", variant: "destructive" })
     } finally {
@@ -47,20 +48,41 @@ export default function GeneratorPage() {
     }
   }
 
+  const handleCopyAll = () => {
+    if (!results) return
+    let text = ""
+    if (results.type === 'exercises') {
+      text = results.data.map((ex: any, i: number) => `Exercise ${i+1} (${ex.difficulty}):\nQ: ${ex.question}\nA: ${ex.answer}`).join('\n\n')
+    } else {
+      text = `${results.data.title}\n\n` + results.data.questions.map((q: any, i: number) => 
+        `${i+1}. ${q.questionText}\n${q.options ? q.options.join(', ') : ''}\nCorrect: ${q.correctAnswer}`
+      ).join('\n\n')
+    }
+    navigator.clipboard.writeText(text)
+    toast({ title: "Copied to clipboard" })
+  }
+
+  const handleExportPDF = () => {
+    window.print()
+  }
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in slide-in-from-right-4 duration-500">
-      <div className="flex flex-col gap-2">
+    <div className="max-w-4xl mx-auto space-y-8 animate-in slide-in-from-right-4 duration-500 pb-20">
+      <div className="flex flex-col gap-2 no-print">
         <h1 className="font-headline text-3xl font-bold text-primary flex items-center gap-2">
           AI Content Forge
           <Sparkles className="size-6 text-accent" />
         </h1>
-        <p className="text-muted-foreground">Generate high-quality educational materials using AI.</p>
+        <p className="text-muted-foreground">Generate tailored educational materials for formative or summative assessment.</p>
       </div>
 
-      <Card className="border-none shadow-sm">
+      <Card className="border-none shadow-sm no-print">
         <CardHeader>
-          <CardTitle className="font-headline">Configuration</CardTitle>
-          <CardDescription>Specify the topic and audience for your content.</CardDescription>
+          <CardTitle className="font-headline">Forge Configuration</CardTitle>
+          <CardDescription>
+            Choose <strong>Exercises</strong> for student practice with difficulty tiers, 
+            or a <strong>Quiz</strong> for mixed-style classroom assessment.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -113,77 +135,132 @@ export default function GeneratorPage() {
 
       {results && (
         <div className="space-y-6 animate-in fade-in duration-500">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between no-print">
             <h2 className="font-headline text-2xl font-semibold">Generated Preview</h2>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex items-center gap-1">
-                <Copy className="size-3" /> Copy All
+              <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleCopyAll}>
+                <Copy className="size-3" /> Copy Text
               </Button>
-              <Button variant="outline" size="sm" className="flex items-center gap-1">
-                <FileDown className="size-3" /> Export PDF
+              <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleExportPDF}>
+                <Printer className="size-3" /> Print / Export PDF
               </Button>
             </div>
           </div>
 
-          {results.type === 'exercises' ? (
-            <div className="grid gap-4">
-              {results.data.map((ex: any, i: number) => (
-                <Card key={i} className="border-none shadow-sm">
-                  <CardHeader className="pb-2">
-                    <div className="flex justify-between items-start">
-                      <span className="text-sm font-bold text-accent uppercase tracking-wider">Exercise {i + 1}</span>
-                      <span className={`text-xs px-2 py-1 rounded-full ${
-                        ex.difficulty === 'Easy' ? 'bg-green-100 text-green-700' :
-                        ex.difficulty === 'Medium' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
-                      }`}>
-                        {ex.difficulty}
-                      </span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <p className="font-medium text-lg leading-relaxed">{ex.question}</p>
-                    <div className="p-3 bg-muted rounded-md text-sm">
-                      <span className="font-bold text-primary mr-2">Answer:</span>
-                      {ex.answer}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <Card className="border-none shadow-sm">
-              <CardHeader>
-                <CardTitle className="font-headline">{results.data.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-8">
-                  {results.data.questions.map((q: any, i: number) => (
-                    <div key={i} className="space-y-3">
-                      <div className="flex items-start gap-3">
-                        <span className="flex-none size-6 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">{i+1}</span>
-                        <div className="space-y-2 flex-1">
-                          <p className="font-medium leading-tight">{q.questionText}</p>
-                          {q.type === 'multiple-choice' && (
-                            <div className="grid gap-2 pl-2">
-                              {q.options.map((opt: string, idx: number) => (
-                                <div key={idx} className="flex items-center gap-2 text-sm text-muted-foreground border p-2 rounded hover:bg-muted cursor-default">
-                                  <div className="size-4 rounded-full border flex-none" />
-                                  {opt}
+          <div id="print-content" className="print-area">
+            {results.type === 'exercises' ? (
+              <div className="grid gap-4">
+                <div className="hidden print:block mb-8 border-b pb-4">
+                  <h1 className="text-3xl font-bold text-slate-900">{topic} - Practice Exercises</h1>
+                  <p className="text-slate-500">Target Level: {grade}</p>
+                </div>
+                {results.data.map((ex: any, i: number) => (
+                  <Card key={i} className="border-none shadow-sm print:border print:border-slate-200 print:shadow-none break-inside-avoid">
+                    <CardHeader className="pb-2">
+                      <div className="flex justify-between items-start">
+                        <span className="text-sm font-bold text-accent uppercase tracking-wider">Exercise {i + 1}</span>
+                        <span className={cn(
+                          "text-xs px-2 py-1 rounded-full no-print",
+                          ex.difficulty === 'Easy' ? 'bg-green-100 text-green-700' :
+                          ex.difficulty === 'Medium' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
+                        )}>
+                          {ex.difficulty}
+                        </span>
+                        <span className="hidden print:block text-xs text-slate-400 italic">Level: {ex.difficulty}</span>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="font-medium text-lg leading-relaxed">{ex.question}</p>
+                      <div className="p-3 bg-muted rounded-md text-sm print:bg-slate-50 print:border">
+                        <span className="font-bold text-primary mr-2">Answer:</span>
+                        {ex.answer}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card className="border-none shadow-sm print:border print:border-slate-200 print:shadow-none">
+                <CardHeader>
+                  <CardTitle className="font-headline text-2xl print:text-3xl">{results.data.title}</CardTitle>
+                  <CardDescription className="print:hidden">A structured summative assessment.</CardDescription>
+                  <div className="hidden print:block text-sm text-slate-500">Grade Level: {grade} | Date: __________________</div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-10">
+                    {results.data.questions.map((q: any, i: number) => (
+                      <div key={i} className="space-y-3 break-inside-avoid">
+                        <div className="flex items-start gap-3">
+                          <span className="flex-none size-6 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold print:bg-slate-200 print:text-slate-900">{i+1}</span>
+                          <div className="space-y-4 flex-1">
+                            <p className="font-medium text-lg leading-snug">{q.questionText}</p>
+                            
+                            {q.type === 'multiple-choice' && (
+                              <div className="grid gap-3 pl-2">
+                                {q.options.map((opt: string, idx: number) => (
+                                  <div key={idx} className="flex items-center gap-3 text-sm text-muted-foreground border p-3 rounded hover:bg-muted cursor-default print:border-slate-200">
+                                    <div className="size-4 rounded-full border flex-none" />
+                                    {opt}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {q.type === 'true-false' && (
+                              <div className="flex gap-6 pl-2">
+                                <div className="flex items-center gap-2 text-sm border px-4 py-2 rounded">
+                                  <div className="size-4 rounded-full border" /> True
                                 </div>
-                              ))}
-                            </div>
-                          )}
-                          <p className="text-xs text-green-600 font-bold mt-2">Correct: {q.correctAnswer}</p>
+                                <div className="flex items-center gap-2 text-sm border px-4 py-2 rounded">
+                                  <div className="size-4 rounded-full border" /> False
+                                </div>
+                              </div>
+                            )}
+
+                            {q.type === 'short-answer' && (
+                              <div className="h-12 w-full border-b border-dashed border-slate-300 mt-4" />
+                            )}
+                            
+                            <p className="text-xs text-green-600 font-bold mt-2 bg-green-50 px-2 py-1 inline-block rounded print:bg-slate-50 print:text-slate-700 print:border">
+                              Teacher Ref: {q.correctAnswer}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </div>
       )}
+
+      <style jsx global>{`
+        @media print {
+          body {
+            background-color: white !important;
+            padding: 0 !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .print-area {
+            display: block !important;
+            width: 100% !important;
+          }
+          main {
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+          header, sidebar, nav, .sidebar-inset {
+            display: none !important;
+          }
+          .sidebar-wrapper, [data-sidebar="sidebar"] {
+            display: none !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }
