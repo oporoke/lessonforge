@@ -69,7 +69,7 @@ export default function SlideDeckPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 bg-slate-950 text-white">
         <Loader2 className="size-10 animate-spin text-primary" />
-        <p className="animate-pulse">Preparing Slide Deck...</p>
+        <p className="animate-pulse font-medium">Assembling Slides...</p>
       </div>
     )
   }
@@ -78,11 +78,11 @@ export default function SlideDeckPage() {
 
   const activities = blocks || []
   const slides = [
-    // Intro Slide
+    // Title Slide
     { type: 'title', title: lesson.title, objectives: lesson.learningObjectives || [] },
-    // Content Slides
+    // Detailed Content Slides
     ...activities,
-    // Assessment Slides
+    // Assessment Slide
     ...(lesson.assessmentQuestions?.length > 0 ? [{ type: 'assessment', questions: lesson.assessmentQuestions }] : [])
   ]
 
@@ -96,7 +96,7 @@ export default function SlideDeckPage() {
           </Button>
           <div>
             <h1 className="font-headline text-lg font-bold truncate max-w-[300px]">{lesson.title}</h1>
-            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Presentation Mode</p>
+            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Direct Instruction Mode</p>
           </div>
         </div>
         <div className="flex items-center gap-6">
@@ -118,24 +118,25 @@ export default function SlideDeckPage() {
                 <Card className="bg-white border-none shadow-2xl rounded-[2rem] aspect-video flex flex-col overflow-hidden">
                   <CardContent className="flex-1 p-0 flex flex-col text-slate-900">
                     
-                    {/* Slide Header Decor */}
+                    {/* Header Bar */}
                     <div className="h-4 bg-primary w-full" />
 
                     {slide.type === 'title' && (
                       <div className="flex-1 flex flex-col justify-center p-20 space-y-12">
                         <div className="space-y-4">
-                          <span className="text-primary font-bold uppercase tracking-widest text-sm">Lesson Introduction</span>
+                          <span className="text-primary font-bold uppercase tracking-widest text-sm">Lesson Kick-off</span>
                           <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight">
                             {slide.title}
                           </h2>
                         </div>
                         <div className="space-y-6">
-                          <h3 className="flex items-center gap-3 text-2xl font-bold text-slate-700">
-                            <CheckCircle2 className="size-7 text-primary" /> Learning Objectives
+                          <h3 className="flex items-center gap-3 text-2xl font-bold text-slate-700 border-b pb-2">
+                            <CheckCircle2 className="size-7 text-primary" /> Key Learning Targets
                           </h3>
-                          <ul className="grid gap-4 sm:grid-cols-2">
+                          <ul className="grid gap-6 sm:grid-cols-2">
                             {slide.objectives.map((obj: string, i: number) => (
-                              <li key={i} className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-lg font-medium text-slate-600 shadow-sm italic">
+                              <li key={i} className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-lg font-medium text-slate-600 shadow-sm flex gap-4 items-start italic">
+                                <div className="size-2 rounded-full bg-primary mt-2 shrink-0" />
                                 "{obj}"
                               </li>
                             ))}
@@ -148,7 +149,7 @@ export default function SlideDeckPage() {
                       <div className="flex-1 flex flex-col p-20 space-y-10">
                         <div className="flex justify-between items-start border-b pb-6">
                           <div className="space-y-1">
-                            <span className="text-primary font-bold uppercase tracking-widest text-sm">Activity {index}</span>
+                            <span className="text-primary font-bold uppercase tracking-widest text-sm">Learning Material</span>
                             <h2 className="text-4xl font-headline font-bold text-slate-800">{slide.description}</h2>
                           </div>
                           <div className="bg-slate-100 px-4 py-2 rounded-xl text-slate-500 font-bold flex items-center gap-2">
@@ -157,7 +158,12 @@ export default function SlideDeckPage() {
                         </div>
                         <div className="flex-1 overflow-y-auto pr-4 scrollbar-hide">
                           <div className="text-3xl leading-relaxed text-slate-700 font-body whitespace-pre-wrap">
-                            {slide.content || "Generating content..."}
+                            {slide.content || (
+                              <div className="flex flex-col items-center justify-center h-full text-slate-300 gap-4">
+                                <BrainCircuit className="size-16 animate-pulse" />
+                                <p className="text-xl">Waiting for Agent Content...</p>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -167,17 +173,17 @@ export default function SlideDeckPage() {
                       <div className="flex-1 flex overflow-hidden">
                         <div className="w-1/2 p-20 space-y-10 flex flex-col justify-center">
                           <div className="space-y-2">
-                             <span className="text-primary font-bold uppercase tracking-widest text-sm">Visual Reference</span>
+                             <span className="text-primary font-bold uppercase tracking-widest text-sm">Visual Discovery</span>
                              <h2 className="text-5xl font-headline font-bold text-slate-800">{slide.description}</h2>
                           </div>
-                          <p className="text-2xl text-slate-600 italic">Observe the details in this visual aid. What do you see?</p>
+                          <p className="text-2xl text-slate-600 leading-relaxed">Study this visual reference carefully. Be prepared to discuss your observations.</p>
                         </div>
-                        <div className="w-1/2 bg-slate-200 relative">
+                        <div className="w-1/2 bg-slate-100 relative">
                           {slide.content ? (
                             <img src={slide.content} alt={slide.description} className="absolute inset-0 w-full h-full object-cover" />
                           ) : (
-                            <div className="absolute inset-0 flex items-center justify-center text-slate-400">
-                              <Presentation className="size-32 opacity-10" />
+                            <div className="absolute inset-0 flex items-center justify-center text-slate-200">
+                              <ImageIcon className="size-40" />
                             </div>
                           )}
                         </div>
@@ -185,18 +191,17 @@ export default function SlideDeckPage() {
                     )}
 
                     {slide.type === 'video' && (
-                      <div className="flex-1 flex flex-col bg-black overflow-hidden relative group">
+                      <div className="flex-1 flex flex-col bg-black overflow-hidden relative">
                         {slide.content ? (
                           <video src={slide.content} controls className="w-full h-full object-contain" />
                         ) : (
                           <div className="flex-1 flex flex-col items-center justify-center text-white/20 gap-4">
-                            <Presentation className="size-32 opacity-20" />
-                            <p className="text-2xl font-bold">Video Content Placeholder</p>
+                            <Video className="size-32" />
+                            <p className="text-2xl font-bold">Multimedia Reference</p>
                           </div>
                         )}
-                        <div className="absolute bottom-10 left-10 right-10 p-6 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">
-                           <h3 className="text-white text-2xl font-bold mb-2">{slide.description}</h3>
-                           <p className="text-white/60">Duration: {slide.durationMinutes} mins</p>
+                        <div className="absolute bottom-10 left-10 p-6 bg-black/60 backdrop-blur-md rounded-2xl border border-white/10">
+                           <h3 className="text-white text-2xl font-bold">{slide.description}</h3>
                         </div>
                       </div>
                     )}
@@ -204,15 +209,15 @@ export default function SlideDeckPage() {
                     {slide.type === 'assessment' && (
                       <div className="flex-1 flex flex-col p-20 space-y-12 bg-accent/5">
                         <div className="space-y-4">
-                          <span className="text-accent font-bold uppercase tracking-widest text-sm">Conclusion</span>
-                          <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight flex items-center gap-4">
-                            <BrainCircuit className="size-14 text-accent" /> Concept Check
+                          <span className="text-accent font-bold uppercase tracking-widest text-sm">Learning Check</span>
+                          <h2 className="text-6xl font-headline font-extrabold text-slate-800 leading-tight flex items-center gap-6">
+                            <BrainCircuit className="size-16 text-accent" /> Show What You Know
                           </h2>
                         </div>
                         <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
                           {slide.questions.slice(0, 4).map((q: any, i: number) => (
-                            <div key={i} className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm flex gap-6">
-                              <span className="flex-none size-10 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold text-xl">{i+1}</span>
+                            <div key={i} className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm flex gap-6 hover:border-accent/50 transition-colors">
+                              <span className="flex-none size-12 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold text-2xl shadow-inner">Q{i+1}</span>
                               <p className="text-2xl font-bold text-slate-700 leading-snug">{q.question}</p>
                             </div>
                           ))}
@@ -232,29 +237,32 @@ export default function SlideDeckPage() {
         </Carousel>
       </main>
 
-      {/* Footer / Controls */}
+      {/* Footer */}
       <footer className="p-6 bg-slate-900 border-t border-white/10 flex items-center justify-between">
-        <div className="flex gap-2">
+        <div className="flex gap-4">
            <Button 
             variant="ghost" 
             className="text-white/60 hover:text-white"
             onClick={() => api?.scrollPrev()}
           >
-            Previous
+            ← Previous Step
           </Button>
           <Button 
             variant="ghost" 
             className="text-white/60 hover:text-white"
             onClick={() => api?.scrollNext()}
           >
-            Next
+            Next Step →
           </Button>
         </div>
         <div className="flex items-center gap-4">
-           <div className="size-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center">
-             <Presentation className="size-4" />
+           <div className="size-10 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
+             <Presentation className="size-5" />
            </div>
-           <span className="text-xs font-bold text-white/40 uppercase tracking-widest">LessonForge Presentation Engine</span>
+           <div className="text-left">
+             <p className="text-xs font-bold text-white uppercase tracking-widest leading-none">LessonForge</p>
+             <p className="text-[10px] text-white/40">Classroom Delivery System</p>
+           </div>
         </div>
       </footer>
     </div>
