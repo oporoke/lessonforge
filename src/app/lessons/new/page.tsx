@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -8,13 +9,23 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Video, Image as ImageIcon, FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock } from "lucide-react"
+import { Video, Image as ImageIcon, FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, Type } from "lucide-react"
 import { draftLessonPlan, type DraftLessonPlanOutput } from "@/ai/flows/draft-lesson-plan-flow"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { useUser, useFirestore } from "@/firebase"
 import { doc, collection } from "firebase/firestore"
 import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates"
+
+type ContentBlockType = 'text' | 'image' | 'video'
+
+interface EnhancedContentBlock {
+  type: ContentBlockType;
+  name: string;
+  durationMinutes: number;
+  description: string;
+  content: string; // Used for actual text, or URL for media
+}
 
 export default function NewLessonPage() {
   const { user, isUserLoading } = useUser()
@@ -25,10 +36,15 @@ export default function NewLessonPage() {
   const [isDrafting, setIsDrafting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   
-  const [planData, setPlanData] = useState<DraftLessonPlanOutput>({
+  const [planData, setPlanData] = useState<{
+    title: string;
+    learningObjectives: string[];
+    activities: EnhancedContentBlock[];
+    assessmentIdeas: string[];
+  }>({
     title: "",
     learningObjectives: [],
-    activities: [{ name: '', durationMinutes: 10, description: '' }],
+    activities: [{ type: 'text', name: 'Introduction', durationMinutes: 10, description: 'Class opening', content: '' }],
     assessmentIdeas: []
   })
   
@@ -43,7 +59,18 @@ export default function NewLessonPage() {
     setIsDrafting(true)
     try {
       const data = await draftLessonPlan({ topic, durationMinutes: duration })
-      setPlanData(data)
+      setPlanData({
+        title: data.title,
+        learningObjectives: data.learningObjectives,
+        activities: data.activities.map(a => ({
+          type: 'text',
+          name: a.name,
+          durationMinutes: a.durationMinutes,
+          description: 'AI Generated Step',
+          content: a.description
+        })),
+        assessmentIdeas: data.assessmentIdeas
+      })
       toast({ title: "Draft Created", description: "AI has structured your lesson plan." })
     } catch (err) {
       toast({ title: "Draft Failed", description: "AI could not generate the plan. Please try again.", variant: "destructive" })
@@ -62,8 +89,6 @@ export default function NewLessonPage() {
     setIsSaving(true)
     const lessonPlanId = doc(collection(db, "temp")).id
     
-    // Consistent path based on backend.json hierarchy
-    // For this prototype, we use 'default' identifiers for parent resources
     const lessonPlanRef = doc(
       db, 
       'users', user.uid, 
@@ -83,7 +108,6 @@ export default function NewLessonPage() {
       status: 'Draft',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      // Denormalized fields for security rule authorization
       schemeOfWorkId: 'default-scheme',
       subjectId: subject.toLowerCase(),
       topicId: 'default-topic',
@@ -91,23 +115,21 @@ export default function NewLessonPage() {
       assessmentIdeas: planData.assessmentIdeas
     }
 
-    // Write lesson plan document
     setDocumentNonBlocking(lessonPlanRef, lessonData, { merge: true })
 
-    // Save activities as ContentBlocks within the lesson plan
     planData.activities.forEach((act, idx) => {
       const blockId = doc(collection(db, "temp")).id
       const blockRef = doc(lessonPlanRef, 'contentBlocks', blockId)
       const blockData = {
         id: blockId,
         lessonPlanId: lessonPlanId,
-        type: 'text',
-        content: act.description,
+        type: act.type,
+        content: act.content || act.description,
         orderIndex: idx,
         description: act.name,
+        durationMinutes: act.durationMinutes,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        // Denormalized fields for rules
         userId: user.uid,
         schemeOfWorkId: 'default-scheme',
         subjectId: subject.toLowerCase(),
@@ -119,7 +141,6 @@ export default function NewLessonPage() {
 
     toast({ title: "Plan Saved", description: "Redirecting to your lesson list..." })
     
-    // Small delay to allow local cache to propagate before navigation
     setTimeout(() => {
       router.push('/lessons')
     }, 500)
@@ -132,16 +153,22 @@ export default function NewLessonPage() {
     }))
   }
 
-  const handleActivityChange = (index: number, field: string, value: string | number) => {
+  const handleActivityChange = (index: number, field: keyof EnhancedContentBlock, value: any) => {
     const newActivities = [...planData.activities]
     newActivities[index] = { ...newActivities[index], [field]: value }
     setPlanData(prev => ({ ...prev, activities: newActivities }))
   }
 
-  const addActivity = () => {
+  const addActivity = (type: ContentBlockType = 'text') => {
     setPlanData(prev => ({
       ...prev,
-      activities: [...prev.activities, { name: '', durationMinutes: 5, description: '' }]
+      activities: [...prev.activities, { 
+        type, 
+        name: type.charAt(0).toUpperCase() + type.slice(1) + ' Block', 
+        durationMinutes: 5, 
+        description: '', 
+        content: '' 
+      }]
     }))
   }
 
@@ -156,7 +183,7 @@ export default function NewLessonPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-headline text-3xl font-bold text-primary">Create Lesson Plan</h1>
-          <p className="text-muted-foreground">Design your curriculum with AI-assisted drafting.</p>
+          <p className="text-muted-foreground">Design multi-media curriculum with AI assistance.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>Discard</Button>
@@ -250,12 +277,20 @@ export default function NewLessonPage() {
                     />
                   </div>
                   <div className="space-y-4">
-                    <Label className="flex items-center justify-between">
-                      Lesson Activities
-                      <Button variant="ghost" size="sm" className="text-primary h-8" onClick={addActivity}>
-                        <Plus className="size-4 mr-1" /> Add Step
-                      </Button>
-                    </Label>
+                    <div className="flex items-center justify-between">
+                      <Label>Lesson Sequence</Label>
+                      <div className="flex gap-2">
+                        <Button variant="ghost" size="sm" className="h-8 text-[10px]" onClick={() => addActivity('text')}>
+                          <Type className="size-3 mr-1" /> Text
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-8 text-[10px]" onClick={() => addActivity('image')}>
+                          <ImageIcon className="size-3 mr-1" /> Image
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-8 text-[10px]" onClick={() => addActivity('video')}>
+                          <Video className="size-3 mr-1" /> Video
+                        </Button>
+                      </div>
+                    </div>
                     <div className="space-y-4">
                       {planData.activities.map((act, idx) => (
                         <div key={idx} className="p-4 border rounded-lg space-y-3 bg-muted/30 relative group">
@@ -268,8 +303,13 @@ export default function NewLessonPage() {
                             <Trash2 className="size-4" />
                           </Button>
                           <div className="flex gap-4">
+                            <div className="flex-none flex items-center justify-center size-8 rounded bg-primary/10 text-primary">
+                              {act.type === 'text' && <Type className="size-4" />}
+                              {act.type === 'image' && <ImageIcon className="size-4" />}
+                              {act.type === 'video' && <Video className="size-4" />}
+                            </div>
                             <Input 
-                              placeholder="Activity Title" 
+                              placeholder="Block Label" 
                               value={act.name} 
                               className="flex-1 bg-background" 
                               onChange={(e) => handleActivityChange(idx, 'name', e.target.value)}
@@ -284,12 +324,31 @@ export default function NewLessonPage() {
                               <span className="text-xs text-muted-foreground">min</span>
                             </div>
                           </div>
-                          <Textarea 
-                            placeholder="Instructions and notes..." 
-                            className="bg-background"
-                            value={act.description} 
-                            onChange={(e) => handleActivityChange(idx, 'description', e.target.value)}
-                          />
+                          
+                          {act.type === 'text' ? (
+                            <Textarea 
+                              placeholder="Type your content here..." 
+                              className="bg-background min-h-[120px]"
+                              value={act.content} 
+                              onChange={(e) => handleActivityChange(idx, 'content', e.target.value)}
+                            />
+                          ) : (
+                            <div className="space-y-2">
+                              <Label className="text-xs">{act.type === 'image' ? 'Image URL' : 'Video URL'}</Label>
+                              <Input 
+                                placeholder={act.type === 'image' ? 'https://example.com/image.jpg' : 'https://example.com/video.mp4'} 
+                                value={act.content} 
+                                className="bg-background"
+                                onChange={(e) => handleActivityChange(idx, 'content', e.target.value)}
+                              />
+                              <Textarea 
+                                placeholder="Caption or notes..." 
+                                className="bg-background h-20"
+                                value={act.description} 
+                                onChange={(e) => handleActivityChange(idx, 'description', e.target.value)}
+                              />
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -320,20 +379,57 @@ export default function NewLessonPage() {
 
                   <section>
                     <h3 className="font-headline text-xl text-primary mb-4">Lesson Sequence</h3>
-                    <div className="space-y-4">
+                    <div className="space-y-10">
                       {planData.activities.map((act, i) => (
-                        <div key={i} className="flex gap-4 items-start">
-                          <div className="flex-none w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold mt-1">
+                        <div key={i} className="flex gap-6 items-start">
+                          <div className="flex-none w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold mt-1">
                             {i + 1}
                           </div>
-                          <div className="flex-1 border-b pb-4 last:border-0">
-                            <div className="flex justify-between font-bold text-slate-800">
-                              <span>{act.name || 'Activity Detail'}</span>
+                          <div className="flex-1 space-y-4">
+                            <div className="flex justify-between font-bold text-slate-800 border-b pb-2">
+                              <span>{act.name || 'Block'}</span>
                               <span className="text-muted-foreground font-normal text-sm">{act.durationMinutes} min</span>
                             </div>
-                            <p className="text-sm text-slate-600 mt-2 whitespace-pre-wrap">
-                              {act.description || 'Provide activity instructions...'}
-                            </p>
+                            
+                            {act.type === 'text' && (
+                              <p className="text-slate-600 whitespace-pre-wrap leading-relaxed">
+                                {act.content || 'No content provided.'}
+                              </p>
+                            )}
+
+                            {act.type === 'image' && (
+                              <div className="space-y-2">
+                                {act.content ? (
+                                  <img 
+                                    src={act.content} 
+                                    alt={act.name} 
+                                    className="rounded-lg w-full max-h-[400px] object-cover shadow-sm"
+                                  />
+                                ) : (
+                                  <div className="w-full h-40 bg-muted flex items-center justify-center rounded-lg italic text-muted-foreground">
+                                    No image URL provided
+                                  </div>
+                                )}
+                                {act.description && <p className="text-sm text-muted-foreground italic text-center">{act.description}</p>}
+                              </div>
+                            )}
+
+                            {act.type === 'video' && (
+                              <div className="space-y-2">
+                                {act.content ? (
+                                  <video 
+                                    src={act.content} 
+                                    controls 
+                                    className="rounded-lg w-full shadow-sm"
+                                  />
+                                ) : (
+                                  <div className="w-full h-40 bg-muted flex items-center justify-center rounded-lg italic text-muted-foreground">
+                                    No video URL provided
+                                  </div>
+                                )}
+                                {act.description && <p className="text-sm text-muted-foreground italic text-center">{act.description}</p>}
+                              </div>
+                            )}
                           </div>
                         </div>
                       ))}
