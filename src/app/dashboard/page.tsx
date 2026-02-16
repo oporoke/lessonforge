@@ -73,7 +73,7 @@ export default function DashboardPage() {
     },
     {
       title: "Teaching Steps",
-      value: (lessons?.length || 0 * 5).toString(),
+      value: ((lessons?.length || 0) * 5).toString(),
       icon: Clock,
       description: "Planned activities",
       color: "hsl(var(--accent))",
