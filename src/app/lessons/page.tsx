@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Button } from "@/components/ui/button"
@@ -13,7 +12,8 @@ import {
   MoreHorizontal,
   Loader2,
   Calendar,
-  BookOpen
+  BookOpen,
+  Settings2
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
@@ -27,7 +27,6 @@ export default function LessonsPage() {
 
   const lessonsQuery = useMemoFirebase(() => {
     if (!db || !user) return null
-    // We query the default subtopic branch for the prototype
     return query(
       collection(db, 'users', user.uid, 'schemesOfWork', 'default-scheme', 'subjects', 'math', 'topics', 'default-topic', 'subtopics', 'default-subtopic', 'lessonPlans'),
       orderBy('createdAt', 'desc')
@@ -41,7 +40,7 @@ export default function LessonsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-headline text-3xl font-bold text-primary">Lesson Workspace</h1>
-          <p className="text-muted-foreground">Manage your teaching content and access the AI Teacher Agent.</p>
+          <p className="text-muted-foreground">Manage your blueprints and instructional content.</p>
         </div>
         <Button asChild className="bg-accent hover:bg-accent/90 shadow-lg">
           <Link href="/lessons/new" className="flex items-center gap-2">
@@ -67,7 +66,7 @@ export default function LessonsPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {lessons?.map((lesson: any) => (
-            <Card key={lesson.id} className="group hover:border-primary/50 transition-all border-none shadow-sm flex flex-col">
+            <Card key={lesson.id} className="group hover:border-primary/50 transition-all border-none shadow-sm flex flex-col overflow-hidden">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <Badge variant="secondary" className="font-medium bg-primary/5 text-primary border-none capitalize">
@@ -80,29 +79,27 @@ export default function LessonsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 flex-1">
-                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1.5">
                     <Clock className="size-3.5" />
                     {lesson.durationMinutes} mins
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Calendar className="size-3.5" />
-                    {lesson.createdAt ? format(new Date(lesson.createdAt), 'MMM d, yyyy') : 'Recently'}
+                    {lesson.createdAt ? format(new Date(lesson.createdAt), 'MMM d') : 'Recently'}
                   </div>
                 </div>
-                {lesson.learningObjectives && (
-                  <p className="text-xs text-muted-foreground line-clamp-2 italic">
-                    {lesson.learningObjectives[0]}
-                  </p>
-                )}
               </CardContent>
-              <CardFooter className="pt-0 border-t mt-4 flex justify-between items-center py-4 bg-primary/[0.01]">
-                <span className={`text-[10px] uppercase tracking-wider font-bold ${lesson.status === 'Published' ? 'text-green-600' : 'text-amber-600'}`}>
-                  {lesson.status || 'Draft'}
-                </span>
-                <Button variant="default" size="sm" asChild className="bg-primary hover:bg-primary/90">
-                  <Link href={`/lessons/${lesson.id}`} className="flex items-center gap-1.5">
-                    <BookOpen className="size-3.5" />
+              <CardFooter className="pt-0 border-t mt-4 flex gap-2 p-4 bg-primary/[0.01]">
+                <Button variant="outline" size="sm" asChild className="flex-1 text-xs">
+                  <Link href={`/lessons/${lesson.id}`}>
+                    <Settings2 className="size-3.5 mr-1.5" />
+                    Edit Plan
+                  </Link>
+                </Button>
+                <Button variant="default" size="sm" asChild className="flex-1 bg-primary hover:bg-primary/90 text-xs">
+                  <Link href={`/lessons/${lesson.id}/content`}>
+                    <BookOpen className="size-3.5 mr-1.5" />
                     Open Content
                   </Link>
                 </Button>

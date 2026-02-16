@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
   Save, 
   Sparkles, 
@@ -20,18 +19,11 @@ import {
   Video, 
   Image as ImageIcon, 
   GripVertical, 
-  CheckCircle2, 
-  BrainCircuit, 
-  PlayCircle, 
-  BookOpen,
-  Eye,
   Settings2,
-  Presentation,
-  Check,
-  FileText
+  ArrowRight,
+  BookOpen
 } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
-import { generateTeachingContent } from "@/ai/flows/agent-generate-content"
 import { useToast } from "@/hooks/use-toast"
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
 import { doc, collection, query, orderBy } from "firebase/firestore"
@@ -114,7 +106,7 @@ function SortableActivity({
             onChange={(e) => onChange(idx, 'name', e.target.value)}
           />
           <Textarea 
-            placeholder="Brief pedagogical note or summary for the builder..." 
+            placeholder="Structural brief (e.g. explain the core concept of X)" 
             className="bg-background h-16 text-xs"
             value={act.description} 
             onChange={(e) => onChange(idx, 'description', e.target.value)}
@@ -130,30 +122,11 @@ function SortableActivity({
           <span className="text-[10px] text-muted-foreground font-bold uppercase">min</span>
         </div>
       </div>
-      
-      <div className="pt-2 border-t">
-        <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">Teaching Content / Student View</Label>
-        {act.type === 'text' ? (
-          <Textarea 
-            placeholder="The full detailed content... (Drafted by Teacher Agent)" 
-            className="bg-background min-h-[100px] text-sm"
-            value={act.content} 
-            onChange={(e) => onChange(idx, 'content', e.target.value)}
-          />
-        ) : (
-          <Input 
-            placeholder={act.type === 'image' ? "Image URL (https://...)" : "Video URL (https://...)"} 
-            value={act.content} 
-            className="bg-background text-sm"
-            onChange={(e) => onChange(idx, 'content', e.target.value)}
-          />
-        )}
-      </div>
     </div>
   );
 }
 
-export default function LessonWorkspacePage() {
+export default function PlanBuilderPage() {
   const { lessonId } = useParams()
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
@@ -163,8 +136,6 @@ export default function LessonWorkspacePage() {
   const [duration, setDuration] = useState(45)
   const [isDrafting, setIsDrafting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [isGeneratingContent, setIsGeneratingContent] = useState(false)
-  const [activeTab, setActiveTab] = useState("delivery")
   
   const [planData, setPlanData] = useState({
     title: "",
@@ -295,54 +266,18 @@ export default function LessonWorkspacePage() {
       }
       setPlanData(newPlan)
       saveToFirebase(newPlan, duration)
-      toast({ title: "Plan Structured", description: "The structure is ready and saved. Use the Delivery tab to forge content." })
+      toast({ title: "Plan Structured", description: "The structure has been saved." })
     } catch (err) {
-      toast({ title: "Draft Failed", description: "AI could not generate the plan.", variant: "destructive" })
+      toast({ title: "Draft Failed", description: "AI could not generate the structure.", variant: "destructive" })
     } finally {
       setIsDrafting(false)
-    }
-  }
-
-  const handleAgentContent = async () => {
-    if (planData.activities.length === 0) {
-      toast({ title: "No Structure", description: "Please build your plan structure first in the Builder tab.", variant: "destructive" })
-      return
-    }
-    setIsGeneratingContent(true)
-    try {
-      const result = await generateTeachingContent({
-        title: planData.title,
-        learningObjectives: planData.learningObjectives,
-        activities: planData.activities.map(a => ({
-          name: a.name,
-          description: a.description || a.content,
-          durationMinutes: a.durationMinutes
-        }))
-      })
-
-      const updatedActivities = planData.activities.map(act => {
-        const generated = result.detailedContent.find(g => g.activityName === act.name)
-        if (generated && act.type === 'text') {
-          return { ...act, content: generated.content }
-        }
-        return act
-      })
-
-      const newPlan = { ...planData, activities: updatedActivities }
-      setPlanData(newPlan)
-      saveToFirebase(newPlan, duration)
-      toast({ title: "Content Persistent", description: "Agent content has been saved to the database." })
-    } catch (err) {
-      toast({ title: "Agent Failed", description: "The agent could not generate teaching content.", variant: "destructive" })
-    } finally {
-      setIsGeneratingContent(false)
     }
   }
 
   const handleSavePlan = () => {
     setIsSaving(true)
     saveToFirebase(planData, duration)
-    toast({ title: "Workspace Synced", description: "Your changes are now live." })
+    toast({ title: "Plan Builder Saved", description: "Structural changes are live." })
     setTimeout(() => setIsSaving(false), 500)
   }
 
@@ -365,17 +300,7 @@ export default function LessonWorkspacePage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <Loader2 className="size-10 animate-spin text-primary" />
-        <p className="text-muted-foreground animate-pulse font-medium">Preparing Workspace...</p>
-      </div>
-    )
-  }
-
-  if (!lesson) {
-    return (
-      <div className="text-center py-12 space-y-4">
-        <h2 className="text-2xl font-bold">Lesson Not Found</h2>
-        <p className="text-muted-foreground">This content is either deleted or restricted.</p>
-        <Button onClick={() => router.push('/lessons')}>Return to Workspace</Button>
+        <p className="text-muted-foreground animate-pulse font-medium">Opening Builder...</p>
       </div>
     )
   }
@@ -388,13 +313,8 @@ export default function LessonWorkspacePage() {
             <ArrowLeft className="size-5" />
           </Button>
           <div>
-            <h1 className="font-headline text-3xl font-bold text-primary">{planData.title || "Untitled Lesson"}</h1>
-            <div className="flex items-center gap-3 text-sm">
-              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold text-[10px] uppercase tracking-wide">Ready for Delivery</span>
-              <span className="text-muted-foreground flex items-center gap-1">
-                <Clock className="size-3" /> {duration} min
-              </span>
-            </div>
+            <h1 className="font-headline text-3xl font-bold text-primary">Plan Builder</h1>
+            <p className="text-sm text-muted-foreground">Structure your subjects, topics, and sequence.</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -405,330 +325,133 @@ export default function LessonWorkspacePage() {
             disabled={isSaving}
           >
             {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            Save & Sync
+            Save Structure
           </Button>
           <Button className="bg-accent text-white shadow-md hover:scale-105 transition-transform" asChild>
-            <Link href={`/lessons/${lessonId}/slides`} className="flex items-center gap-2">
-              <Presentation className="size-4" />
-              Presentation mode
+            <Link href={`/lessons/${lessonId}/content`} className="flex items-center gap-2">
+              <BookOpen className="size-4" />
+              Delivery Workspace
+              <ArrowRight className="size-4" />
             </Link>
           </Button>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="w-full max-w-md mx-auto grid grid-cols-2 h-12 mb-10 bg-muted/30 p-1 rounded-xl">
-          <TabsTrigger value="delivery" className="rounded-lg flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-            <PlayCircle className="size-4" /> Content Workspace
-          </TabsTrigger>
-          <TabsTrigger value="builder" className="rounded-lg flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-            <Settings2 className="size-4" /> Plan Structure
-          </TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="delivery" className="mt-0 space-y-8 animate-in zoom-in-95 duration-300">
-          <div className="grid gap-8 lg:grid-cols-4">
-            <div className="lg:col-span-3 space-y-8">
-              <Card className="border-none shadow-md overflow-hidden bg-card">
-                <CardHeader className="bg-primary/5 border-b flex flex-row items-center justify-between py-5 px-8">
-                  <div className="space-y-1">
-                    <CardTitle className="font-headline text-xl text-primary flex items-center gap-2">
-                      <BookOpen className="size-6" /> Detailed Delivery Content
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground italic">AI-generated teaching scripts and student-facing explanations</p>
-                  </div>
-                  <Button 
-                    className="bg-accent text-white shadow-lg hover:scale-105 transition-transform flex items-center gap-2 px-6"
-                    onClick={handleAgentContent}
-                    disabled={isGeneratingContent || planData.activities.length === 0}
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-1 space-y-6">
+          <Card className="border-none shadow-md">
+            <CardHeader className="bg-muted/10 border-b">
+              <CardTitle className="font-headline text-lg flex items-center gap-2">
+                <Settings2 className="size-5" /> Structural Specs
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6 pt-6">
+              <div className="space-y-2">
+                <Label htmlFor="topic">Lesson Title</Label>
+                <Input 
+                  id="topic" 
+                  value={planData.title}
+                  className="font-bold"
+                  placeholder="e.g. Introduction to Derivatives"
+                  onChange={(e) => setPlanData(prev => ({ ...prev, title: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="duration">Estimated Duration (min)</Label>
+                <Input 
+                  id="duration" 
+                  type="number" 
+                  value={duration}
+                  onChange={(e) => setDuration(parseInt(e.target.value) || 0)}
+                />
+              </div>
+              <div className="pt-6 border-t">
+                <Button 
+                  variant="outline" 
+                  className="w-full border-accent text-accent hover:bg-accent/5 font-bold"
+                  onClick={handleAIDraft}
+                  disabled={isDrafting}
+                >
+                  {isDrafting ? <Loader2 className="size-4 animate-spin mr-2" /> : <Sparkles className="size-4 mr-2" />}
+                  AI Magic Structure
+                </Button>
+                <p className="text-[10px] text-muted-foreground mt-3 italic text-center">
+                  Drafts the learning objectives and activity list based on the title.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-2 space-y-8">
+          <Card className="border-none shadow-md">
+            <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/5">
+              <CardTitle className="font-headline text-xl text-primary">Activity Sequence</CardTitle>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('text', setPlanData)}>
+                  <Plus className="size-3 mr-1" /> Text Step
+                </Button>
+                <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('image', setPlanData)}>
+                  <ImageIcon className="size-3 mr-1" /> Image
+                </Button>
+                <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('video', setPlanData)}>
+                  <Video className="size-3 mr-1" /> Video
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-8 pt-6">
+              <div className="space-y-3">
+                <Label className="text-primary font-bold">Learning Objectives</Label>
+                <Textarea 
+                  placeholder="One measurable objective per line..." 
+                  className="min-h-[100px] bg-muted/10 border-none shadow-inner"
+                  value={planData.learningObjectives.join('\n')}
+                  onChange={(e) => setPlanData(prev => ({
+                    ...prev,
+                    learningObjectives: e.target.value.split('\n').filter(l => l.trim() !== '')
+                  }))}
+                />
+              </div>
+              
+              <div className="space-y-4">
+                <Label className="text-primary font-bold flex items-center justify-between">
+                  Activity Blueprint
+                  <span className="text-[10px] text-muted-foreground font-normal italic">Drag handles to reorder sequence</span>
+                </Label>
+                <DndContext 
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext 
+                    items={planData.activities.map(a => a.id)}
+                    strategy={verticalListSortingStrategy}
                   >
-                    {isGeneratingContent ? <Loader2 className="size-4 animate-spin" /> : <BrainCircuit className="size-5" />}
-                    {planData.activities.some(a => !!a.content) ? 'Regenerate Content' : 'Forge Content'}
-                  </Button>
-                </CardHeader>
-                <CardContent className="p-10">
-                  <section className="mb-12">
-                    <h3 className="font-headline text-xl text-primary mb-6 flex items-center gap-2">
-                      <CheckCircle2 className="size-5" /> Objectives & Outcomes
-                    </h3>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {planData.learningObjectives.map((obj, i) => (
-                        <div key={i} className="p-4 rounded-xl bg-primary/5 border border-primary/10 text-slate-700 text-sm leading-relaxed flex gap-3">
-                          <Check className="size-4 text-primary shrink-0 mt-0.5" />
-                          {obj}
-                        </div>
+                    <div className="space-y-4">
+                      {planData.activities.map((act, idx) => (
+                        <SortableActivity 
+                          key={act.id} 
+                          act={act} 
+                          idx={idx} 
+                          onRemove={(i) => {
+                            const newActivities = planData.activities.filter((_, index) => index !== i);
+                            setPlanData(prev => ({ ...prev, activities: newActivities }))
+                          }} 
+                          onChange={(i, field, value) => {
+                            const newActivities = [...planData.activities]
+                            newActivities[i] = { ...newActivities[i], [field]: value } as any
+                            setPlanData(prev => ({ ...prev, activities: newActivities }))
+                          }} 
+                        />
                       ))}
-                      {planData.learningObjectives.length === 0 && <p className="text-muted-foreground italic text-sm">No objectives defined.</p>}
                     </div>
-                  </section>
-
-                  <section className="space-y-16">
-                    {planData.activities.map((act, i) => (
-                      <div key={i} className="relative">
-                        <div className="absolute -left-12 top-0 bottom-0 w-px bg-muted hidden lg:block" />
-                        <div className="flex gap-8 items-start">
-                          <div className="flex-none w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shadow-md z-10">
-                            {i + 1}
-                          </div>
-                          <div className="flex-1 space-y-6">
-                            <div className="flex justify-between items-center border-b pb-3">
-                              <h4 className="text-2xl font-headline font-bold text-slate-800">{act.name}</h4>
-                              <span className="bg-muted px-3 py-1 rounded-full text-xs font-bold text-muted-foreground flex items-center gap-1">
-                                <Clock className="size-3" /> {act.durationMinutes}m
-                              </span>
-                            </div>
-                            
-                            <div className="bg-muted/10 p-8 rounded-3xl border border-muted/20 shadow-inner">
-                              {act.type === 'text' && (
-                                <div className="text-slate-700 leading-relaxed whitespace-pre-wrap text-lg font-body min-h-[100px]">
-                                  {act.content ? (
-                                    <div className="space-y-4">
-                                      {act.content}
-                                    </div>
-                                  ) : (
-                                    <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground gap-4 border-2 border-dashed rounded-2xl bg-background">
-                                      <p className="italic">No content forged for this activity yet.</p>
-                                      <Button variant="outline" onClick={handleAgentContent} className="text-xs">
-                                        <BrainCircuit className="size-3 mr-2" />
-                                        Invoke Teacher Agent
-                                      </Button>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                              {act.type === 'image' && (
-                                <div className="space-y-4">
-                                  {act.content ? (
-                                    <img src={act.content} alt={act.name} className="rounded-2xl w-full max-h-[500px] object-cover shadow-xl border-4 border-white" />
-                                  ) : (
-                                    <div className="bg-muted/50 rounded-2xl h-64 flex items-center justify-center border-2 border-dashed text-muted-foreground">
-                                      Image Placeholder (Add URL in Structure Tab)
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                              {act.type === 'video' && (
-                                <div className="space-y-4">
-                                  {act.content ? (
-                                    <div className="aspect-video rounded-2xl overflow-hidden shadow-xl border-4 border-white bg-black">
-                                      <video src={act.content} controls className="w-full h-full object-cover" />
-                                    </div>
-                                  ) : (
-                                    <div className="bg-muted/50 rounded-2xl aspect-video flex items-center justify-center border-2 border-dashed text-muted-foreground">
-                                      Video Placeholder (Add URL in Structure Tab)
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </section>
-
-                  {planData.assessmentQuestions.length > 0 && (
-                    <section className="mt-20 pt-12 border-t-4 border-dotted border-muted">
-                      <div className="flex items-center gap-3 mb-10">
-                        <div className="size-12 rounded-2xl bg-accent text-white flex items-center justify-center shadow-lg">
-                          <Eye className="size-7" />
-                        </div>
-                        <h3 className="font-headline text-3xl text-primary">Self-Assessment Check</h3>
-                      </div>
-                      <div className="grid gap-6 sm:grid-cols-2">
-                        {planData.assessmentQuestions.map((q, i) => (
-                          <div key={i} className="group p-6 rounded-3xl bg-white border border-muted shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
-                            <div className="flex items-start gap-4">
-                              <span className="flex-none size-8 rounded-full bg-accent/10 text-accent flex items-center justify-center font-bold">Q{i+1}</span>
-                              <div className="space-y-4">
-                                <p className="font-bold text-slate-800 text-lg leading-tight">{q.question}</p>
-                                <div className="pt-4 border-t border-muted/50">
-                                  <p className="text-sm text-muted-foreground leading-relaxed">
-                                    <span className="font-bold text-accent uppercase text-[10px] tracking-widest block mb-1">Expected Response</span>
-                                    {q.answer}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="lg:col-span-1 space-y-6">
-              <Card className="border-none shadow-md sticky top-6 bg-primary text-primary-foreground overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <BrainCircuit className="size-32 rotate-12" />
-                </div>
-                <CardHeader>
-                  <CardTitle className="font-headline text-lg">Agent Status</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6 relative z-10">
-                  <div className="space-y-2">
-                    <p className="text-[10px] uppercase tracking-widest font-bold opacity-70">Content Coverage</p>
-                    <div className="flex items-center gap-2">
-                      <div className={`size-2 rounded-full ${planData.activities.every(a => !!a.content) ? 'bg-green-400' : 'bg-amber-400'}`} />
-                      <p className="text-xl font-headline font-bold">
-                        {planData.activities.filter(a => !!a.content).length} / {planData.activities.length} Blocks
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <div className="pt-6 border-t border-white/10">
-                    <Button 
-                      className="w-full bg-white text-primary hover:bg-white/90 font-bold"
-                      onClick={handleAgentContent}
-                      disabled={isGeneratingContent}
-                    >
-                      {isGeneratingContent ? <Loader2 className="size-4 animate-spin mr-2" /> : <BrainCircuit className="size-4 mr-2" />}
-                      Sync Content
-                    </Button>
-                    <p className="text-[10px] text-white/60 text-center mt-3 italic">
-                      The Agent will transform your activity briefs into detailed teaching material and save it to the database.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-none shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Resources</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Button variant="outline" className="w-full justify-start gap-2 h-11" asChild>
-                    <Link href={`/lessons/${lessonId}/slides`}>
-                      <Presentation className="size-4 text-primary" /> Present Slides
-                    </Link>
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start gap-2 h-11">
-                    <FileText className="size-4 text-primary" /> Export Content
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="builder" className="mt-0 space-y-6 animate-in slide-in-from-top-2 duration-300">
-          <div className="grid gap-8 lg:grid-cols-3">
-            <div className="lg:col-span-1">
-              <Card className="border-none shadow-md">
-                <CardHeader className="bg-muted/10 border-b">
-                  <CardTitle className="font-headline text-lg flex items-center gap-2">
-                    <Settings2 className="size-5" /> Structural Specs
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6 pt-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="topic">Lesson Title</Label>
-                    <Input 
-                      id="topic" 
-                      value={planData.title}
-                      className="font-bold"
-                      onChange={(e) => setPlanData(prev => ({ ...prev, title: e.target.value }))}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="duration">Estimated Duration (min)</Label>
-                    <Input 
-                      id="duration" 
-                      type="number" 
-                      value={duration}
-                      onChange={(e) => setDuration(parseInt(e.target.value) || 0)}
-                    />
-                  </div>
-                  <div className="pt-6 border-t">
-                    <Button 
-                      variant="outline" 
-                      className="w-full border-accent text-accent hover:bg-accent/5 font-bold"
-                      onClick={handleAIDraft}
-                      disabled={isDrafting}
-                    >
-                      {isDrafting ? <Loader2 className="size-4 animate-spin mr-2" /> : <Sparkles className="size-4 mr-2" />}
-                      Re-Draft Structure
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="lg:col-span-2 space-y-8">
-              <Card className="border-none shadow-md">
-                <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/5">
-                  <CardTitle className="font-headline text-xl text-primary">Activity Sequence</CardTitle>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('text', setPlanData)}>
-                      <Plus className="size-3 mr-1" /> Text Step
-                    </Button>
-                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('image', setPlanData)}>
-                      <ImageIcon className="size-3 mr-1" /> Image
-                    </Button>
-                    <Button variant="ghost" size="sm" className="h-9 px-3 text-xs bg-background border" onClick={() => addActivity('video', setPlanData)}>
-                      <Video className="size-3 mr-1" /> Video
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-8 pt-6">
-                  <div className="space-y-3">
-                    <Label className="text-primary font-bold">Plan Objectives</Label>
-                    <Textarea 
-                      placeholder="One learning objective per line..." 
-                      className="min-h-[100px] bg-muted/10 border-none shadow-inner"
-                      value={planData.learningObjectives.join('\n')}
-                      onChange={(e) => setPlanData(prev => ({
-                        ...prev,
-                        learningObjectives: e.target.value.split('\n').filter(l => l.trim() !== '')
-                      }))}
-                    />
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <Label className="text-primary font-bold flex items-center justify-between">
-                      Activity Briefs
-                      <span className="text-[10px] text-muted-foreground font-normal italic">Reorder to change delivery sequence</span>
-                    </Label>
-                    <DndContext 
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={handleDragEnd}
-                    >
-                      <SortableContext 
-                        items={planData.activities.map(a => a.id)}
-                        strategy={verticalListSortingStrategy}
-                      >
-                        <div className="space-y-4">
-                          {planData.activities.map((act, idx) => (
-                            <SortableActivity 
-                              key={act.id} 
-                              act={act} 
-                              idx={idx} 
-                              onRemove={(i) => {
-                                const newActivities = planData.activities.filter((_, index) => index !== i);
-                                setPlanData(prev => ({ ...prev, activities: newActivities }))
-                              }} 
-                              onChange={(i, field, value) => {
-                                const newActivities = [...planData.activities]
-                                newActivities[i] = { ...newActivities[i], [field]: value } as any
-                                setPlanData(prev => ({ ...prev, activities: newActivities }))
-                              }} 
-                            />
-                          ))}
-                        </div>
-                      </SortableContext>
-                    </DndContext>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </TabsContent>
-      </Tabs>
+                  </SortableContext>
+                </DndContext>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       <div className="fixed bottom-6 right-6 lg:right-12 z-50">
         <Button 
