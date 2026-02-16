@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -8,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { generateExercises } from "@/ai/flows/generate-exercises"
 import { generateQuiz } from "@/ai/flows/generate-quizzes"
-import { Sparkles, Loader2, Check, Copy, Printer } from "lucide-react"
+import { Sparkles, Loader2, Check, Copy, Printer, Download } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -47,21 +48,43 @@ export default function GeneratorPage() {
     }
   }
 
-  const handleCopyAll = async () => {
-    if (!results) return
+  const getFormattedText = () => {
+    if (!results) return ""
     let text = ""
     if (results.type === 'exercises') {
-      text = results.data.map((ex: any, i: number) => `Exercise {i+1} ({ex.difficulty}):\nQ: {ex.question}\nA: {ex.answer}`).join('\n\n')
+      text = results.data.map((ex: any, i: number) => `Exercise ${i+1} (${ex.difficulty}):\nQ: ${ex.question}\nA: ${ex.answer}`).join('\n\n')
     } else {
       text = `${results.data.title}\n\n` + results.data.questions.map((q: any, i: number) => 
-        `${i+1}. ${q.questionText}\n${q.options ? q.options.join(', ') : ''}\nCorrect: ${q.correctAnswer}`
+        `${i+1}. ${q.questionText}\n${q.options ? 'Options: ' + q.options.join(', ') : ''}\nCorrect: ${q.correctAnswer}`
       ).join('\n\n')
     }
+    return text
+  }
+
+  const handleDownload = () => {
+    const text = getFormattedText()
+    if (!text) return
+
+    const blob = new Blob([text], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${topic.replace(/\s+/g, '_') || 'Generated_Content'}_${results.type}.txt`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    
+    toast({ title: "File Downloaded", description: "The content has been saved as a .txt file." })
+  }
+
+  const handleCopyAll = async () => {
+    const text = getFormattedText()
+    if (!text) return
 
     const performCopy = async (val: string) => {
-      // 1. Try modern Clipboard API
       try {
-        if (navigator.clipboard) {
+        if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(val)
           return true
         }
@@ -69,18 +92,17 @@ export default function GeneratorPage() {
         console.warn("Clipboard API failed, falling back", err)
       }
 
-      // 2. Fallback for restricted environments/Edge
       try {
         const textArea = document.createElement("textarea")
         textArea.value = val
-        textArea.style.position = "fixed"
+        textArea.style.position = "absolute"
         textArea.style.left = "-9999px"
         textArea.style.top = "0"
         document.body.appendChild(textArea)
         textArea.focus()
         textArea.select()
         const successful = document.execCommand('copy')
-        textArea.remove()
+        document.body.removeChild(textArea)
         return successful
       } catch (err) {
         console.error("Fallback copy failed", err)
@@ -179,8 +201,11 @@ export default function GeneratorPage() {
               <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleCopyAll}>
                 <Copy className="size-3" /> Copy Text
               </Button>
+              <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleDownload}>
+                <Download className="size-3" /> Download .txt
+              </Button>
               <Button variant="outline" size="sm" className="flex items-center gap-1" onClick={handleExportPDF}>
-                <Printer className="size-3" /> Print / Export PDF
+                <Printer className="size-3" /> Print / PDF
               </Button>
             </div>
           </div>
@@ -233,7 +258,7 @@ export default function GeneratorPage() {
                           <div className="space-y-4 flex-1">
                             <p className="font-medium text-lg leading-snug">{q.questionText}</p>
                             
-                            {q.type === 'multiple-choice' && (
+                            {q.type === 'multiple-choice' && q.options && (
                               <div className="grid gap-3 pl-2">
                                 {q.options.map((opt: string, idx: number) => (
                                   <div key={idx} className="flex items-center gap-3 text-sm text-muted-foreground border p-3 rounded hover:bg-muted cursor-default print:border-slate-200">

@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -69,61 +70,54 @@
   }
 }
 
-/* Global Print Overrides */
+/* Hardened Global Print Styles */
 @media print {
-  /* Aggressively hide UI elements */
-  .no-print, 
-  [data-sidebar], 
-  header, 
-  footer, 
-  nav, 
-  aside,
-  button,
-  .sidebar-trigger,
-  .sidebar-rail,
-  .sidebar-separator {
-    display: none !important;
+  /* The "Nuclear" Option: Hide everything by default */
+  body * {
+    visibility: hidden !important;
+    overflow: visible !important;
   }
 
-  /* Reset layout constraints for printing - critical for Edge/Chrome */
-  html, body {
-    height: auto !important;
-    overflow: visible !important;
-    background: white !important;
-    color: black !important;
+  /* Show only the print area and its children */
+  .print-area,
+  .print-area * {
+    visibility: visible !important;
   }
 
-  main, 
-  .sidebar-inset, 
-  .group\/sidebar-wrapper,
-  #root,
-  #__next {
-    display: block !important;
-    overflow: visible !important;
-    height: auto !important;
-    min-height: auto !important;
+  /* Force the print area to the top-left of the page */
+  .print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: 100% !important;
-    position: static !important;
-    transform: none !important;
+    background: white !important;
   }
 
-  .print-area {
+  /* Remove all background colors/images unless specifically allowed */
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide common UI wrappers that might have overflow:hidden */
+  html, body, main, [data-sidebar-inset], #__next {
+    height: auto !important;
+    overflow: visible !important;
+    min-height: 0 !important;
     display: block !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 20px !important;
-    position: static !important;
   }
 
-  /* Force page breaks and clean card rendering */
-  .card, 
-  .Card {
+  /* Prevent elements from being split across pages where inappropriate */
+  .break-inside-avoid {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: none !important;
-    margin-bottom: 20px !important;
+  }
+
+  /* Hide any UI buttons that might have been missed */
+  button, .no-print {
+    display: none !important;
   }
 }
