@@ -23,21 +23,20 @@ export default function DashboardPage() {
   const db = useFirestore()
 
   // Dynamic counts for dashboard using Collection Group queries
-  // These require the 'userId' filter to match the Security Rules
   const lessonsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
+    if (!db || !user?.uid) return null
     return query(collectionGroup(db, 'lessonPlans'), where('userId', '==', user.uid))
-  }, [db, user])
+  }, [db, user?.uid])
 
   const schemesQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
+    if (!db || !user?.uid) return null
     return query(collection(db, 'users', user.uid, 'schemesOfWork'))
-  }, [db, user])
+  }, [db, user?.uid])
 
   const subtopicsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
+    if (!db || !user?.uid) return null
     return query(collectionGroup(db, 'subtopics'), where('userId', '==', user.uid))
-  }, [db, user])
+  }, [db, user?.uid])
 
   const { data: lessons, isLoading: lessonsLoading } = useCollection(lessonsQuery)
   const { data: schemes, isLoading: schemesLoading } = useCollection(schemesQuery)
@@ -49,7 +48,7 @@ export default function DashboardPage() {
   const stats = [
     {
       title: "Lesson Plans",
-      value: (lessons?.length ?? 0).toString(),
+      value: lessonsLoading ? "..." : (lessons?.length ?? 0).toString(),
       icon: FileText,
       description: "Total blueprints forged",
       color: "hsl(var(--primary))",
@@ -57,7 +56,7 @@ export default function DashboardPage() {
     },
     {
       title: "Syllabus Progress",
-      value: `${progressPercent}%`,
+      value: subsLoading ? "..." : `${progressPercent}%`,
       icon: CheckCircle2,
       description: "Units fully mastered",
       color: "hsl(var(--accent))",
@@ -65,7 +64,7 @@ export default function DashboardPage() {
     },
     {
       title: "Active Schemes",
-      value: (schemes?.length ?? 0).toString(),
+      value: schemesLoading ? "..." : (schemes?.length ?? 0).toString(),
       icon: BookOpen,
       description: "Subject frameworks",
       color: "hsl(var(--primary))",
@@ -73,7 +72,7 @@ export default function DashboardPage() {
     },
     {
       title: "Teaching Steps",
-      value: ((lessons?.length || 0) * 5).toString(),
+      value: lessonsLoading ? "..." : ((lessons?.length || 0) * 5).toString(),
       icon: Clock,
       description: "Planned activities",
       color: "hsl(var(--accent))",

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Button } from "@/components/ui/button"
@@ -29,14 +28,14 @@ export default function LessonsPage() {
   const [search, setSearch] = useState("")
 
   const lessonsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
-    // Universal fetch of all lesson plans owned by this user
+    if (!db || !user?.uid) return null
+    // Fetch all lesson plans owned by this user
+    // We remove the complex orderBy for now to ensure query authorization without composite index
     return query(
       collectionGroup(db, 'lessonPlans'),
-      where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.uid)
     )
-  }, [db, user])
+  }, [db, user?.uid])
 
   const { data: lessons, isLoading } = useCollection(lessonsQuery)
 

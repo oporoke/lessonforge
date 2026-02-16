@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,9 +14,9 @@ export default function TrackingPage() {
   const db = useFirestore()
 
   const subtopicsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
+    if (!db || !user?.uid) return null
     return query(collectionGroup(db, 'subtopics'), where('userId', '==', user.uid))
-  }, [db, user])
+  }, [db, user?.uid])
 
   const { data: subtopics, isLoading } = useCollection(subtopicsQuery)
 
