@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -52,21 +51,28 @@ export default function GeneratorPage() {
     if (!results) return
     let text = ""
     if (results.type === 'exercises') {
-      text = results.data.map((ex: any, i: number) => `Exercise ${i+1} (${ex.difficulty}):\nQ: ${ex.question}\nA: ${ex.answer}`).join('\n\n')
+      text = results.data.map((ex: any, i: number) => `Exercise {i+1} ({ex.difficulty}):\nQ: {ex.question}\nA: {ex.answer}`).join('\n\n')
     } else {
       text = `${results.data.title}\n\n` + results.data.questions.map((q: any, i: number) => 
         `${i+1}. ${q.questionText}\n${q.options ? q.options.join(', ') : ''}\nCorrect: ${q.correctAnswer}`
       ).join('\n\n')
     }
 
-    try {
-      // Robust copy logic for cross-browser and local development compatibility (Edge/Chrome/Safari)
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text)
-        toast({ title: "Copied to clipboard" })
-      } else {
+    const performCopy = async (val: string) => {
+      // 1. Try modern Clipboard API
+      try {
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(val)
+          return true
+        }
+      } catch (err) {
+        console.warn("Clipboard API failed, falling back", err)
+      }
+
+      // 2. Fallback for restricted environments/Edge
+      try {
         const textArea = document.createElement("textarea")
-        textArea.value = text
+        textArea.value = val
         textArea.style.position = "fixed"
         textArea.style.left = "-9999px"
         textArea.style.top = "0"
@@ -75,14 +81,22 @@ export default function GeneratorPage() {
         textArea.select()
         const successful = document.execCommand('copy')
         textArea.remove()
-        if (successful) {
-          toast({ title: "Copied to clipboard" })
-        } else {
-          throw new Error("Copy command was unsuccessful")
-        }
+        return successful
+      } catch (err) {
+        console.error("Fallback copy failed", err)
+        return false
       }
-    } catch (err) {
-      toast({ title: "Failed to copy", description: "Please manually select and copy the text.", variant: "destructive" })
+    }
+
+    const success = await performCopy(text)
+    if (success) {
+      toast({ title: "Copied to clipboard" })
+    } else {
+      toast({ 
+        title: "Failed to copy", 
+        description: "Please manually select and copy the text.", 
+        variant: "destructive" 
+      })
     }
   }
 
