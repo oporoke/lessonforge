@@ -3,7 +3,7 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
-import { getFirestore, Firestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 
 /**
  * Initializes Firebase services if not already initialized.
@@ -13,20 +13,27 @@ export function initializeFirebase(): { firebaseApp: FirebaseApp; auth: Auth; fi
   let app: FirebaseApp;
   
   if (!getApps().length) {
-    // In production (Firebase App Hosting), initializeApp() often works without arguments
-    // as it reads from the environment. In dev, we use the config object.
-    try {
-      app = initializeApp();
-    } catch (e) {
-      app = initializeApp(firebaseConfig);
-    }
+    app = initializeApp(firebaseConfig);
   } else {
     app = getApp();
   }
 
+  const auth = getAuth(app);
+  
+  // Initialize Firestore with settings to improve connectivity in restricted environments.
+  // We use a try-catch because initializeFirestore can only be called once per app.
+  let firestore: Firestore;
+  try {
+    firestore = initializeFirestore(app, {
+      experimentalForceLongPolling: true,
+    });
+  } catch (e) {
+    firestore = getFirestore(app);
+  }
+
   return {
     firebaseApp: app,
-    auth: getAuth(app),
-    firestore: getFirestore(app),
+    auth,
+    firestore,
   };
 }

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -9,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Video, Image as ImageIcon, FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, Type, AlertCircle, GripVertical } from "lucide-react"
+import { Video, Image as ImageIcon, FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, Type, AlertCircle, GripVertical, ArrowLeft } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
@@ -334,9 +333,14 @@ export default function NewLessonPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in zoom-in-95 duration-500 pb-12">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-headline text-3xl font-bold text-primary">New Lesson Plan</h1>
-          <p className="text-muted-foreground">Select from your Scheme of Work to get started.</p>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/lessons')}>
+            <ArrowLeft className="size-5" />
+          </Button>
+          <div>
+            <h1 className="font-headline text-3xl font-bold text-primary">New Lesson Plan</h1>
+            <p className="text-muted-foreground">Select from your Scheme of Work to get started.</p>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>Discard</Button>
@@ -506,15 +510,17 @@ export default function NewLessonPage() {
                           items={planData.activities.map(a => a.id)}
                           strategy={verticalListSortingStrategy}
                         >
-                          {planData.activities.map((act, idx) => (
-                            <SortableActivity 
-                              key={act.id} 
-                              act={act} 
-                              idx={idx} 
-                              onRemove={removeActivity} 
-                              onChange={handleActivityChange} 
-                            />
-                          ))}
+                          <div className="space-y-4">
+                            {planData.activities.map((act, idx) => (
+                              <SortableActivity 
+                                key={act.id} 
+                                act={act} 
+                                idx={idx} 
+                                onRemove={removeActivity} 
+                                onChange={handleActivityChange} 
+                              />
+                            ))}
+                          </div>
                         </SortableContext>
                       </DndContext>
                     </div>
