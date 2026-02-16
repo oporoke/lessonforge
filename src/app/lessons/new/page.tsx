@@ -38,7 +38,6 @@ export default function NewLessonPage() {
   const [selectedTopicId, setSelectedTopicId] = useState<string>("")
   const [selectedSubtopicId, setSelectedSubtopicId] = useState<string>("")
   
-  const [topicPrompt, setTopicPrompt] = useState("")
   const [duration, setDuration] = useState(45)
   const [isDrafting, setIsDrafting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -76,10 +75,20 @@ export default function NewLessonPage() {
   }, [db, user, selectedSubjectId, selectedTopicId])
   const { data: subtopics } = useCollection(subtopicsQuery)
 
+  // Auto-populate title when subtopic is selected
+  useEffect(() => {
+    if (selectedSubtopicId && subtopics) {
+      const sub = subtopics.find(s => s.id === selectedSubtopicId)
+      if (sub && !planData.title) {
+        setPlanData(prev => ({ ...prev, title: sub.name }))
+      }
+    }
+  }, [selectedSubtopicId, subtopics, planData.title])
+
   const handleAIDraft = async () => {
-    const topicToUse = planData.title || topicPrompt
+    const topicToUse = planData.title || (subtopics?.find(s => s.id === selectedSubtopicId)?.name)
     if (!topicToUse) {
-      toast({ title: "Topic Required", description: "Please enter a topic or select a subtopic for the AI to draft." })
+      toast({ title: "Topic Required", description: "Please enter a title or select a subtopic for the AI to draft." })
       return
     }
     setIsDrafting(true)
@@ -130,7 +139,7 @@ export default function NewLessonPage() {
 
     const lessonData = {
       id: lessonPlanId,
-      title: planData.title || topicPrompt || "Untitled Lesson",
+      title: planData.title || "Untitled Lesson",
       subtopicId: selectedSubtopicId,
       userId: user.uid,
       durationMinutes: duration,

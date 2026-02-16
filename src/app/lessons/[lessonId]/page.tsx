@@ -35,7 +35,6 @@ export default function EditLessonPage() {
   const router = useRouter()
   const { toast } = useToast()
 
-  const [topic, setTopic] = useState("")
   const [subject, setSubject] = useState("Math")
   const [duration, setDuration] = useState(45)
   const [isDrafting, setIsDrafting] = useState(false)
@@ -50,6 +49,7 @@ export default function EditLessonPage() {
 
   const lessonRef = useMemoFirebase(() => {
     if (!db || !user || !lessonId) return null
+    // Note: In a real app, we'd need the full path. For the prototype, we assume the default branch.
     return doc(
       db, 
       'users', user.uid, 
@@ -78,7 +78,6 @@ export default function EditLessonPage() {
         learningObjectives: lesson.learningObjectives || [],
         assessmentIdeas: lesson.assessmentIdeas || []
       }))
-      setTopic(lesson.title || "")
       setDuration(lesson.durationMinutes || 45)
     }
   }, [lesson])
@@ -100,13 +99,13 @@ export default function EditLessonPage() {
   }, [blocks])
 
   const handleAIDraft = async () => {
-    if (!topic) {
-      toast({ title: "Topic Required", description: "Please enter a topic for the AI to draft." })
+    if (!planData.title) {
+      toast({ title: "Title Required", description: "Please enter a title for the AI to draft." })
       return
     }
     setIsDrafting(true)
     try {
-      const data = await draftLessonPlan({ topic, durationMinutes: duration })
+      const data = await draftLessonPlan({ topic: planData.title, durationMinutes: duration })
       setPlanData(prev => ({
         ...prev,
         title: data.title,
@@ -115,7 +114,7 @@ export default function EditLessonPage() {
           type: 'text',
           name: a.name,
           durationMinutes: a.durationMinutes,
-          description: '',
+          description: 'AI Generated Step',
           content: a.description
         })),
         assessmentIdeas: data.assessmentIdeas
@@ -134,7 +133,7 @@ export default function EditLessonPage() {
     setIsSaving(true)
     
     const updatedLessonData = {
-      title: planData.title || topic || "Untitled Lesson",
+      title: planData.title || "Untitled Lesson",
       durationMinutes: duration,
       updatedAt: new Date().toISOString(),
       learningObjectives: planData.learningObjectives,
@@ -397,7 +396,7 @@ export default function EditLessonPage() {
               <Card className="border-none shadow-sm">
                 <CardContent className="p-8 prose prose-slate max-w-none">
                   <h1 className="font-headline text-3xl text-primary mb-2">
-                    {planData.title || topic || 'Untitled Lesson Plan'}
+                    {planData.title || 'Untitled Lesson Plan'}
                   </h1>
                   <div className="flex gap-4 text-sm text-muted-foreground mb-8 border-b pb-4">
                     <div className="flex items-center gap-1"><FileText className="size-4" /> Mathematics</div>
