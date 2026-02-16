@@ -10,22 +10,118 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, ArrowLeft, Type, Video, Image as ImageIcon } from "lucide-react"
+import { FileText, Layout, Save, Sparkles, Plus, Trash2, Loader2, Clock, ArrowLeft, Type, Video, Image as ImageIcon, GripVertical } from "lucide-react"
 import { draftLessonPlan } from "@/ai/flows/draft-lesson-plan-flow"
 import { useToast } from "@/hooks/use-toast"
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
 import { doc, collection, query, orderBy } from "firebase/firestore"
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates"
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core'
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 
 type ContentBlockType = 'text' | 'image' | 'video'
 
 interface EnhancedContentBlock {
-  id?: string;
+  id: string;
   type: ContentBlockType;
   name: string;
   durationMinutes: number;
   description: string;
   content: string;
+}
+
+function SortableActivity({ 
+  act, 
+  idx, 
+  onRemove, 
+  onChange 
+}: { 
+  act: EnhancedContentBlock; 
+  idx: number; 
+  onRemove: (index: number) => void;
+  onChange: (index: number, field: keyof EnhancedContentBlock, value: any) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: act.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : 'auto',
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="p-4 border rounded-lg space-y-3 bg-muted/30 relative group">
+      <div className="flex items-center gap-2 absolute top-2 right-2">
+        <div {...attributes} {...listeners} className="cursor-grab hover:text-primary p-1 text-muted-foreground">
+          <GripVertical className="size-4" />
+        </div>
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={() => onRemove(idx)}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
+      
+      <div className="flex gap-4 pr-16">
+        <div className="flex-none flex items-center justify-center size-8 rounded bg-primary/10 text-primary">
+          {act.type === 'text' && <Type className="size-4" />}
+          {act.type === 'image' && <ImageIcon className="size-4" />}
+          {act.type === 'video' && <Video className="size-4" />}
+        </div>
+        <Input 
+          placeholder="Block Name" 
+          value={act.name} 
+          className="flex-1 bg-background" 
+          onChange={(e) => onChange(idx, 'name', e.target.value)}
+        />
+        <div className="flex items-center gap-2 shrink-0">
+          <Input 
+            type="number" 
+            value={act.durationMinutes} 
+            className="w-16 bg-background px-1 text-center" 
+            onChange={(e) => onChange(idx, 'durationMinutes', parseInt(e.target.value) || 0)}
+          />
+          <span className="text-xs text-muted-foreground">min</span>
+        </div>
+      </div>
+      
+      {act.type === 'text' ? (
+        <Textarea 
+          placeholder="Content notes..." 
+          className="bg-background min-h-[100px]"
+          value={act.content} 
+          onChange={(e) => onChange(idx, 'content', e.target.value)}
+        />
+      ) : (
+        <div className="space-y-2">
+          <Input 
+            placeholder={act.type === 'image' ? "Image URL (https://...)" : "Video URL (https://...)"} 
+            value={act.content} 
+            className="bg-background"
+            onChange={(e) => onChange(idx, 'content', e.target.value)}
+          />
+          <Textarea 
+            placeholder="Caption or summary..." 
+            className="bg-background h-20"
+            value={act.description} 
+            onChange={(e) => onChange(idx, 'description', e.target.value)}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function EditLessonPage() {
@@ -47,9 +143,15 @@ export default function EditLessonPage() {
     assessmentIdeas: [] as string[]
   })
 
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
   const lessonRef = useMemoFirebase(() => {
     if (!db || !user || !lessonId) return null
-    // Note: In a real app, we'd need the full path. For the prototype, we assume the default branch.
     return doc(
       db, 
       'users', user.uid, 
@@ -110,7 +212,8 @@ export default function EditLessonPage() {
         ...prev,
         title: data.title,
         learningObjectives: data.learningObjectives,
-        activities: data.activities.map(a => ({
+        activities: data.activities.map((a, idx) => ({
+          id: `ai-${idx}-${Date.now()}`,
           type: 'text',
           name: a.name,
           durationMinutes: a.durationMinutes,
@@ -185,7 +288,7 @@ export default function EditLessonPage() {
   const addActivity = (type: ContentBlockType = 'text') => {
     setPlanData(prev => ({
       ...prev,
-      activities: [...prev.activities, { type, name: '', durationMinutes: 5, description: '', content: '' }]
+      activities: [...prev.activities, { id: `block-${Date.now()}`, type, name: '', durationMinutes: 5, description: '', content: '' }]
     }))
   }
 
@@ -193,6 +296,20 @@ export default function EditLessonPage() {
     if (planData.activities.length <= 1) return
     const newActivities = planData.activities.filter((_, i) => i !== index)
     setPlanData(prev => ({ ...prev, activities: newActivities }))
+  }
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setPlanData((prev) => {
+        const oldIndex = prev.activities.findIndex((a) => a.id === active.id);
+        const newIndex = prev.activities.findIndex((a) => a.id === over.id);
+        return {
+          ...prev,
+          activities: arrayMove(prev.activities, oldIndex, newIndex),
+        };
+      });
+    }
   }
 
   if (isLessonLoading || isUserLoading) {
@@ -326,67 +443,28 @@ export default function EditLessonPage() {
                     />
                   </div>
                   <div className="space-y-4">
-                    <div className="space-y-4">
-                      {planData.activities.map((act, idx) => (
-                        <div key={idx} className="p-4 border rounded-lg space-y-3 bg-muted/30 relative group">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="absolute top-2 right-2 h-8 w-8 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => removeActivity(idx)}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                          <div className="flex gap-4">
-                            <div className="flex-none flex items-center justify-center size-8 rounded bg-primary/10 text-primary">
-                              {act.type === 'text' && <Type className="size-4" />}
-                              {act.type === 'image' && <ImageIcon className="size-4" />}
-                              {act.type === 'video' && <Video className="size-4" />}
-                            </div>
-                            <Input 
-                              placeholder="Block Name" 
-                              value={act.name} 
-                              className="flex-1 bg-background" 
-                              onChange={(e) => handleActivityChange(idx, 'name', e.target.value)}
+                    <DndContext 
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleDragEnd}
+                    >
+                      <SortableContext 
+                        items={planData.activities.map(a => a.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <div className="space-y-4">
+                          {planData.activities.map((act, idx) => (
+                            <SortableActivity 
+                              key={act.id} 
+                              act={act} 
+                              idx={idx} 
+                              onRemove={removeActivity} 
+                              onChange={handleActivityChange} 
                             />
-                            <div className="flex items-center gap-2">
-                              <Input 
-                                type="number" 
-                                value={act.durationMinutes} 
-                                className="w-16 bg-background" 
-                                onChange={(e) => handleActivityChange(idx, 'durationMinutes', parseInt(e.target.value) || 0)}
-                              />
-                              <span className="text-xs text-muted-foreground">min</span>
-                            </div>
-                          </div>
-                          
-                          {act.type === 'text' ? (
-                            <Textarea 
-                              placeholder="Content notes..." 
-                              className="bg-background min-h-[100px]"
-                              value={act.content} 
-                              onChange={(e) => handleActivityChange(idx, 'content', e.target.value)}
-                            />
-                          ) : (
-                            <div className="space-y-2">
-                              <Label className="text-[10px]">{act.type === 'image' ? 'Image URL' : 'Video URL'}</Label>
-                              <Input 
-                                placeholder="https://..." 
-                                value={act.content} 
-                                className="bg-background"
-                                onChange={(e) => handleActivityChange(idx, 'content', e.target.value)}
-                              />
-                              <Textarea 
-                                placeholder="Caption or summary..." 
-                                className="bg-background h-20"
-                                value={act.description} 
-                                onChange={(e) => handleActivityChange(idx, 'description', e.target.value)}
-                              />
-                            </div>
-                          )}
+                          ))}
                         </div>
-                      ))}
-                    </div>
+                      </SortableContext>
+                    </DndContext>
                   </div>
                 </CardContent>
               </Card>
